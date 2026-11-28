@@ -1,3 +1,4 @@
 export abstract class Encrypter {
-  abstract encrypt(payload: Record<string, unknown>): Promise<string>;
+  // The token carries only the User (AGENTS.md), never a Role or an Organization.
+  abstract encrypt(payload: { sub: string }): Promise<string>;
 }

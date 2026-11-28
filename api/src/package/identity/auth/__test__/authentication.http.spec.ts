@@ -97,6 +97,48 @@ const bootSignIn = async (env: Record<string, string> = {}) => {
   return app;
 };
 
+describe('the token lifetime', () => {
+  it('authentication C1 answers 201 with only access_token, an HS256 JWT of sub, jti, iat and exp that lasts JWT_EXPIRATION_IN, without iss or aud', async () => {
+    for (const [lifetime, seconds] of [
+      ['1d', 86400],
+      ['15m', 900],
+    ] as const) {
+      const app = await bootSignIn({ JWT_EXPIRATION_IN: lifetime });
+
+      try {
+        const response = await request(app.getHttpServer())
+          .post('/sessions')
+          .send({ email: EMAIL, password: PASSWORD });
+
+        expect(response.status, lifetime).toBe(201);
+        expect(Object.keys(response.body)).toEqual(['access_token']);
+
+        const token: string = response.body.access_token;
+        const [header, payload, signature] = token.split('.');
+        expect(part(token, 0).alg).toBe('HS256');
+        expect(
+          createHmac('sha256', HTTP_JWT_SECRET)
+            .update(`${header}.${payload}`)
+            .digest('base64url'),
+        ).toBe(signature);
+
+        // Exactly these keys: no `iss` and no `aud`.
+        const claims = part(token, 1);
+        expect(Object.keys(claims).sort()).toEqual([
+          'exp',
+          'iat',
+          'jti',
+          'sub',
+        ]);
+        expect(claims.sub).toBe(USER);
+        expect(claims.exp - claims.iat, lifetime).toBe(seconds);
+      } finally {
+        await app.close();
+      }
+    }
+  });
+});
+
 describe('POST /sessions and the bearer guard', () => {
   let app: INestApplication;
 
@@ -111,39 +153,6 @@ describe('POST /sessions and the bearer guard', () => {
 
   afterEach(async () => {
     await app.close();
-  });
-
-  it('authentication C1 answers 201 with only access_token, an HS256 JWT of sub, jti, iat and exp that lasts JWT_EXPIRATION_IN, without iss or aud', async () => {
-    await app.close();
-
-    for (const [lifetime, seconds] of [
-      ['1d', 86400],
-      ['15m', 900],
-    ] as const) {
-      app = await bootSignIn({ JWT_EXPIRATION_IN: lifetime });
-      const response = await signIn();
-
-      expect(response.status, lifetime).toBe(201);
-      expect(Object.keys(response.body)).toEqual(['access_token']);
-
-      const token: string = response.body.access_token;
-      const [header, payload, signature] = token.split('.');
-      expect(part(token, 0).alg).toBe('HS256');
-      expect(
-        createHmac('sha256', HTTP_JWT_SECRET)
-          .update(`${header}.${payload}`)
-          .digest('base64url'),
-      ).toBe(signature);
-
-      const claims = part(token, 1);
-      expect(Object.keys(claims).sort()).toEqual(['exp', 'iat', 'jti', 'sub']);
-      expect(claims.sub).toBe(USER);
-      expect(claims.exp - claims.iat, lifetime).toBe(seconds);
-      expect(claims).not.toHaveProperty('iss');
-      expect(claims).not.toHaveProperty('aud');
-
-      if (lifetime === '1d') await app.close();
-    }
   });
 
   it('authentication C2 answers 401 Wrong credentials for an unknown email and for a wrong password', async () => {
@@ -228,7 +237,6 @@ describe('POST /sessions and the bearer guard', () => {
         'another-secret-of-thirty-two-byt',
       ),
     };
-    expect(Buffer.byteLength('another-secret-of-thirty-two-byt')).toBe(32);
 
     for (const [name, token] of Object.entries(tokens)) {
       const response = await request(app.getHttpServer())
