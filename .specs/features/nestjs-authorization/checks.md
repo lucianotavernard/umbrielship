@@ -4,7 +4,7 @@ Build: `cd api && npm run lint`; `cd api && npm run build`
 Run api: `cd api && npx vitest run --reporter=verbose`
 Plan: `.specs/features/nestjs-authorization/plan.md`
 
-25 checks in 3 slices · 4 one-way doors · 0 open, of which 0 block
+26 checks in 3 slices · 4 one-way doors · 0 open, of which 0 block
 
 ## Checks
 
@@ -61,6 +61,10 @@ Proof: run api | ✓ work-order-service.http.spec.ts > authorization C15 answers
 **C16** - No `*.controller.ts` under `api/src` reads `user.role` or `user.internal`, names `ForbiddenException`, `UseGuards` or `AuthorizationService` (AC 16)
 Proof: run api | ✓ layout.spec.ts > authorization C16 keeps every Role check out of the controllers
 
+**C26** - A non-administrator whose body names a Responsável and is invalid gets 403, not 400, and nothing is stored: an `operator`'s `POST /work-orders` with `services: [{ name, description, teamId: "not-a-uuid" }]`, an `operator`'s `POST /work-orders/:workOrderId/services` with only `{ staffId }`, and an `operator`'s `PUT /work-orders/:id` with `services: null` each answer 403 `{"message":"Forbidden","statusCode":403}`; the same bodies from an `administrator` answer 400 (Surface "now before validation", AD-127; appended after Verifier finding 2)
+Proof: run api | ✓ work-order.http.spec.ts > authorization C26 answers 403 before validation to a non-administrator naming a Responsável in an invalid work order body
+Proof: run api | ✓ work-order-service.http.spec.ts > authorization C26 answers 403 before validation to a non-administrator naming a Responsável in an invalid service body
+
 ### S3 - The package owns the guard, and the old guards leave
 
 **C17** - `api/package.json` declares `"@nestjs/authorization": "0.1.4"` exactly; `AuthModule` imports `AuthenticationModule` then `AuthorizationModule.forRoot({ globalGuard: false })` (whose providers hold no `APP_GUARD`) and its providers' `APP_GUARD` entries are exactly `[{ provide: APP_GUARD, useExisting: AuthenticationGuard }, { provide: APP_GUARD, useExisting: AuthorizationGuard }]`; `auth.module.ts` is the only source file naming `APP_GUARD`; with the two entries swapped, the app refuses to start with an error naming `AuthenticationGuard` (AC 17)
@@ -107,10 +111,10 @@ Proof: `bash api/test/smoke/boot-smoke.sh`
 | handlers without a token, not `@Public()` (57) | C9, table-driven over all 57 | - |
 | handlers' declarations in metadata (59) | C18, table-driven over all 59 | - |
 | callers (7) | external administrator C1, C2, C4, C5, C6, C7, C8 · external operator C1, C2, C4, C5, C6, C7 · external inspector C1, C3, C4, C5, C6, C7 · internal administrator C8 · internal operator C8 · internal inspector C8 · anonymous C9, C10 | - |
-| `POST /work-orders` statuses (4) | 201 C12 · 400 C15 · 403 C12 · 401 C9 | - |
-| `PUT /work-orders/:id` statuses (4) | 200 C13 · 400 C15 · 403 C13 · 401 C9 | - |
-| `POST /work-orders/:workOrderId/services` statuses (4) | 201 C14 · 400 C15 · 403 C14 · 401 C9 | - |
-| Landing doors (4) | 1 dependency C17 · 2 guard registration C17, C23 · 3 policy pattern C18, C19, C20, C23 · 4 raw-body route check C12, C13, C14, C15 | - |
+| `POST /work-orders` statuses (4) | 201 C12 · 400 C15, C26 · 403 C12, C26 · 401 C9 | - |
+| `PUT /work-orders/:id` statuses (4) | 200 C13 · 400 C15, C26 · 403 C13, C26 · 401 C9 | - |
+| `POST /work-orders/:workOrderId/services` statuses (4) | 201 C14 · 400 C15, C26 · 403 C14, C26 · 401 C9 | - |
+| Landing doors (4) | 1 dependency C17 · 2 guard registration C17, C23 · 3 policy pattern C18, C19, C20, C23 · 4 raw-body route check C12, C13, C14, C15, C26 | - |
 | AC 1 examples (2) | inspector `POST /customers` C1 · inspector `DELETE /vessels/:id` C1 | - |
 | AC 2 examples (2) | operator `POST /customers` C2 · administrator `PUT /work-orders/:id` C2 | - |
 | AC 3 examples (2) | invalid email C3 · image upload C3 | - |
@@ -124,6 +128,7 @@ Proof: `bash api/test/smoke/boot-smoke.sh`
 | AC 12 examples (3) | operator with `staffId` C12 · operator without C12 · administrator with `teamId` C12 | - |
 | AC 13 examples (4) | operator `[{ id, teamId }]` C13 · operator `[]` C13 · operator without C13 · administrator C13 | - |
 | AC 14 examples (3) | operator with `staffId` C14 · operator without C14 · administrator with `teamId` C14 | - |
+| 403 before validation, AD-127 (4) | invalid `teamId` on `POST /work-orders` C26 · only `staffId` on `POST .../services` C26 · `services: null` on `PUT /work-orders/:id` C26 · administrator gets 400 for the same bodies C26 | - |
 | AC 15 examples (6) | `services: "x"` C15 · `services: [null]` C15 · array body on `POST /work-orders` C15 · array body on `PUT /work-orders/:id` C15 · array body on `POST .../services` C15 · `staffId: ""` C15 | - |
 | AC 17 examples (1) | swapped guards refuse to start C17 | - |
 | AC 18 examples (2) | probe handler 403 C18 · startup log C18 | - |
@@ -134,7 +139,7 @@ Proof: `bash api/test/smoke/boot-smoke.sh`
 
 ## Swept
 
-- validation: C3, C4 (403 before validation), C15 (bodies the guard cannot read reach validation)
+- validation: C3, C4, C26 (403 before validation), C15 (bodies the guard cannot read reach validation)
 - failure modes: C15 - a resolver that throws would answer 500; it never throws
 - idempotency: n/a - authorization stores nothing and decides from the request alone
 - authorization: C1-C11, C12-C14, C18
@@ -147,8 +152,8 @@ Proof: `bash api/test/smoke/boot-smoke.sh`
 ## Handoff
 
 - **Settled mid-build:** none
-- **Dispatched:** none
-- **Boundary:** none closed yet
+- **Dispatched:** Verifier at `4ca4af1` (no screens sub-agent: no criterion cites a capture) - returned FAIL, 2 findings: C16's test looser than its claim, and no check on the AD-127 403-before-validation change (C26 appended)
+- **Boundary:** C1-C25 built at `4ca4af1`; `proofs.md` 37 pass, 0 fail there
 - **Abandoned:** none
 - **Notes (build):** `roles.guard.spec.ts` became `shared/module/auth/__test__/authorization.http.spec.ts` (git rename) and boots all 16 controllers; its earlier tests keep their names, since earlier features' proofs cite them. `internal-administrator.guard.spec.ts` became `identity/__test__/identity.policy.spec.ts`, its `[C50]` and `inspector C13` tests now call `administerPlatform`. The probe controller of `authentication.http.spec.ts` (`authentication C3`, `C4`) declares `@Can.Anyone()`, since `AuthorizationGuard` denies a handler that declares nothing; its claims are unchanged. `authentication C8` and C17 read "the only source file that names `APP_GUARD`" as the application's source: they skip `*.spec.ts`, because C17's own swap test builds a module with the two `APP_GUARD` entries reversed. The `workforce C36` docs test now expects `` `WorkforcePolicy.write` (`administrator`) `` in `AGENTS.md` where it expected `@Roles('administrator')`. Mutations run before the first commit: `CustomerPolicy.write` returning `user !== null` fails C1, C3, C20 and the earlier inspector tests; `assigneeInServices` returning `[false]` fails C12 and C15
 - **Notes:** commits follow the identity and trailer of the previous feature (`luciano tavernard <lucianotavernard@gmail.com>` passed per commit with `git -c`, `Co-Authored-By: Claude Opus 5.5`), since git has no identity configured in this worktree. AC 15 reads "or `services` is not an array" for `POST /work-orders`; on `PUT /work-orders/:id` any `services` key names a Responsável (AC 13 and the plan's assumption), so C15 holds `PUT` only to a body that is not an object
