@@ -23,6 +23,7 @@ import { InvitationDelivery } from './invitation/contracts/invitation-delivery.c
 import { InvitationDeliveryQueue } from './invitation/contracts/invitation-delivery-queue.contract.js';
 import { DeliverInvitationUseCase } from './invitation/deliver-invitation.use-case.js';
 import { EmailInvitationDelivery } from './invitation/email-invitation-delivery.js';
+import { InvitationMail } from './invitation/invitation.mail.js';
 import { INVITATION_DELIVERY_QUEUE } from './invitation/invitation-delivery.queue.js';
 import { InvitationDeliveryQueueConsumer } from './invitation/invitation-delivery.queue-consumer.js';
 import { InvitationDeliveryQueueProducer } from './invitation/invitation-delivery.queue-producer.js';
@@ -101,6 +102,7 @@ import { PrismaUsersRepository } from './user/user.repository.js';
       useClass: InvitationDeliveryQueueProducer,
     },
     { provide: InvitationDelivery, useClass: EmailInvitationDelivery },
+    InvitationMail,
     { provide: IInvitationsRepository, useClass: PrismaInvitationsRepository },
     { provide: IUsersRepository, useClass: PrismaUsersRepository },
     {

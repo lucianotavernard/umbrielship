@@ -4,7 +4,10 @@ import { ConfigService } from '@/package/shared/module/config/config.service.js'
 
 import { IOrganizationsRepository } from '../organization/contracts/organization-repository.contract.js';
 import { IUsersRepository } from '../user/contracts/user-repository.contract.js';
-import { InvitationDelivery } from './contracts/invitation-delivery.contract.js';
+import {
+  InvitationDelivery,
+  InvitationDeliveryRejected,
+} from './contracts/invitation-delivery.contract.js';
 import { IInvitationsRepository } from './contracts/invitation-repository.contract.js';
 import { Invitation } from './invitation.entity.js';
 
@@ -76,20 +79,28 @@ export class DeliverInvitationUseCase {
       attempt: attempts,
     });
 
+    // Aborted with the timeout, so the delivery stops sending instead of finishing unwatched.
+    const attempt = new AbortController();
     try {
       await this.withTimeout(
-        this.invitationDelivery.deliver({
-          organizationId: invitation.organizationId,
-          invitationId: invitation.id,
-          userId: invitation.userId,
-          email: user.email,
-          organizationName: organization.name,
-          role: invitation.role,
-          acceptUrl: this.acceptUrl(invitation.secret),
-        }),
+        attempt,
+        this.invitationDelivery.deliver(
+          {
+            organizationId: invitation.organizationId,
+            invitationId: invitation.id,
+            userId: invitation.userId,
+            email: user.email,
+            organizationName: organization.name,
+            role: invitation.role,
+            acceptUrl: this.acceptUrl(invitation.secret),
+          },
+          { signal: attempt.signal },
+        ),
       );
     } catch (error) {
-      const failed = attempts >= MAX_DELIVERY_ATTEMPTS;
+      // A rejected delivery cannot succeed on another attempt.
+      const rejected = error instanceof InvitationDeliveryRejected;
+      const failed = rejected || attempts >= MAX_DELIVERY_ATTEMPTS;
 
       await this.invitationsRepository.recordDelivery(invitation.id, {
         deliveryStatus: failed ? 'failed' : 'queued',
@@ -102,6 +113,7 @@ export class DeliverInvitationUseCase {
         invitation,
         {
           attempt: attempts,
+          ...(rejected ? { permanent: true } : {}),
           message: error instanceof Error ? error.message : String(error),
         },
       );
@@ -127,13 +139,19 @@ export class DeliverInvitationUseCase {
     return `${origin}/invitations/accept?secret=${encodeURIComponent(secret)}`;
   }
 
-  private async withTimeout(delivery: Promise<void>): Promise<void> {
+  // One timer aborts the attempt and fails the race, which still ends an attempt whose delivery
+  // ignores the signal.
+  private async withTimeout(
+    attempt: AbortController,
+    delivery: Promise<void>,
+  ): Promise<void> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(
-        () => reject(new DeliveryTimedOut()),
-        DELIVERY_TIMEOUT_MS,
-      );
+      timer = setTimeout(() => {
+        const timedOut = new DeliveryTimedOut();
+        attempt.abort(timedOut);
+        reject(timedOut);
+      }, DELIVERY_TIMEOUT_MS);
     });
 
     try {

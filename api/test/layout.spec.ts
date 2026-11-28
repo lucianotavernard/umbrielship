@@ -916,4 +916,103 @@ describe('acme layout', () => {
     );
     expect(read(join(srcRoot, 'app.module.ts'))).toMatch(/WorkforceModule,/);
   });
+  it('mail C13 imports @nestjs/mail only from the mail module, the Invitation delivery and its mail', () => {
+    const importers = sources(srcRoot).filter((file) =>
+      read(file).includes("'@nestjs/mail'"),
+    );
+    expect(
+      importers
+        .filter((file) => !file.endsWith('.spec.ts'))
+        .map(rel)
+        .sort(),
+    ).toEqual([
+      'package/identity/invitation/email-invitation-delivery.ts',
+      'package/identity/invitation/invitation.mail.ts',
+      'package/shared/module/mail/mail.module.ts',
+    ]);
+
+    for (const name of [
+      'deliver-invitation.use-case.ts',
+      'contracts/invitation-delivery.contract.ts',
+    ]) {
+      expect(
+        read(join(packageRoot, 'identity/invitation', name)),
+        name,
+      ).not.toContain('@nestjs/mail');
+    }
+    const domain = files.filter(
+      (path) => path.endsWith('.use-case.ts') || path.endsWith('.entity.ts'),
+    );
+    expect(domain.length).toBeGreaterThan(50);
+    for (const file of domain) {
+      expect(read(file), rel(file)).not.toContain('@nestjs/mail');
+    }
+  });
+
+  it('mail C20 keeps no EmailSender, Nodemailer sender, fake sender or escapeHtml of its own', () => {
+    for (const gone of [
+      'shared/module/mail/contracts/email-sender.ts',
+      'shared/module/mail/nodemailer-email-sender.ts',
+      'shared/module/mail/__test__/nodemailer-email-sender.spec.ts',
+    ]) {
+      expect(existsSync(join(packageRoot, gone)), gone).toBe(false);
+    }
+    expect(
+      existsSync(join(srcRoot, '..', 'test', 'mail', 'fake-email-sender.ts')),
+    ).toBe(false);
+
+    // This file names them to look for them.
+    const self = join(srcRoot, '..', 'test', 'layout.spec.ts');
+    const scanned = [
+      ...walk(srcRoot),
+      ...walk(join(srcRoot, '..', 'test')),
+    ].filter(
+      (path) =>
+        /\.(ts|sh)$/.test(path) && statSync(path).isFile() && path !== self,
+    );
+    expect(scanned.length).toBeGreaterThan(100);
+
+    for (const file of scanned) {
+      for (const name of [
+        'EmailSender',
+        'SendEmailParams',
+        'NodemailerEmailSender',
+        'FakeEmailSender',
+        'escapeHtml',
+      ]) {
+        expect(read(file), `${rel(file)} ${name}`).not.toContain(name);
+      }
+    }
+  });
+
+  it('mail C21 runs the e-mail specs on InMemoryMailTransport with no vi.mock of a mail package', () => {
+    const deliverySpec = read(
+      join(
+        packageRoot,
+        'identity/invitation/__test__/email-invitation-delivery.spec.ts',
+      ),
+    );
+    const moduleSpec = read(
+      join(packageRoot, 'shared/module/mail/__test__/mail.module.spec.ts'),
+    );
+    expect(deliverySpec).toContain('new InMemoryMailTransport()');
+    expect(deliverySpec).toContain('bootMail(');
+    expect(moduleSpec).toContain('new FakeSmtpServer()');
+    expect(moduleSpec).toContain('bootMail(');
+    for (const id of ['mail C1 ', 'mail C2 ', 'mail C3 ', 'mail C4 ']) {
+      expect(deliverySpec, id).toContain(`it('[C58] ${id}`);
+    }
+
+    const self = join(srcRoot, '..', 'test', 'layout.spec.ts');
+    const specs = [
+      ...walk(srcRoot),
+      ...walk(join(srcRoot, '..', 'test')),
+    ].filter((path) => path.endsWith('.spec.ts') && path !== self);
+    expect(specs.length).toBeGreaterThan(100);
+    for (const file of specs) {
+      expect(read(file), rel(file)).not.toMatch(
+        /vi\.mock\(\s*['"](nodemailer|@nestjs\/mail)/,
+      );
+    }
+  });
 });
