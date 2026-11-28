@@ -1,6 +1,6 @@
 # nestjs-authentication proofs
 
-**HEAD**: 5bafc7b
+**HEAD**: d38ed01
 **Tree**: clean
 **Shell**: /bin/sh
 **Result**: 35 pass, 0 fail
@@ -16,7 +16,7 @@
 | C6 | `run api / ✓ authentication.http.spec.ts > authentication C6 answers 401 when the session does not resolve or s` | pass |
 | C7 | `run api / ✓ authentication.http.spec.ts > authentication C7 runs a Public handler without reading the Authoriz` | pass |
 | C8 | `run api / ✓ roles.guard.spec.ts > authentication C8 answers 401 to an anonymous POST /customers, 403 to an ins` | pass |
-| C8 | `run api / ✓ layout.spec.ts > authentication C8 boots AppModule and test/http.ts with the authentication guard ` | pass |
+| C8 | `run api / ✓ layout.spec.ts > authentication C8 registers the authentication guard before RolesGuard in the one` | pass |
 | C8 | `bash api/test/smoke/api-smoke.sh` | pass |
 | C9 | `run api / ✓ roles.guard.spec.ts > authentication C9 answers GET /organizations with 401 anonymous, 403 to an o` | pass |
 | C10 | `run api / ✓ layout.spec.ts > authentication C10 keeps @nestjs/authentication out of use cases and entities and` | pass |
@@ -48,21 +48,21 @@
 `Run api` - exit 0
 
 ```
- ✓ src/package/identity/organization/__test__/internal-administrator.guard.spec.ts > InternalAdministratorGuard > inspector C13 throws ForbiddenException for an internal inspector 0ms
- ✓ src/package/workforce/assignment/__test__/assignment.repository.spec.ts > PrismaAssignmentsRepository > workforce C19 writes one assignment per service 3ms
- ✓ src/package/identity/auth/__test__/authenticate-user.use-case.spec.ts > AuthenticateUserUseCase > [C15] throws WrongCredentialsException for an unknown email 4ms
- ✓ src/package/identity/auth/__test__/authenticate-user.use-case.spec.ts > AuthenticateUserUseCase > [C15] throws WrongCredentialsException for a wrong password 1ms
- ✓ src/package/identity/auth/__test__/authenticate-user.use-case.spec.ts > AuthenticateUserUseCase > [C15] returns an access token encrypted from { sub: user id } 1ms
- ✓ src/package/workforce/assignment/__test__/fetch-assignments.use-case.spec.ts > FetchAssignmentsUseCase > workforce C19 returns every assignment of the organization 4ms
- ✓ src/package/identity/user/__test__/fetch-users.use-case.spec.ts > FetchUsersUseCase > [C61] returns only the Users with no Membership in the Organization, paged, with the total 3ms
+ ✓ src/package/work-order/__test__/work-order.facade.spec.ts > WorkOrderFacade > organization-list C9 has records for a WorkOrder or an inspection template of the Organization 1ms
+ ✓ src/package/work-order/work-order-service/__test__/fetch-work-order-services.use-case.spec.ts > FetchWorkOrderServicesUseCase > [C24] throws NotFoundDomainException for an unknown work order 5ms
+ ✓ src/package/work-order/work-order-service/__test__/fetch-work-order-services.use-case.spec.ts > FetchWorkOrderServicesUseCase > [C24] returns only the services of that work order 1ms
+ ✓ src/package/workforce/staff/__test__/fetch-staff.use-case.spec.ts > FetchStaffUseCase > workforce C3 returns the staff of the organization by name 3ms
+ ✓ src/package/workforce/assignment/__test__/fetch-assignments.use-case.spec.ts > FetchAssignmentsUseCase > workforce C19 returns every assignment of the organization 3ms
+ ✓ src/package/workforce/__test__/workforce.facade.spec.ts > WorkforceFacade > organization-list C9 has no records for an Organization with no Staff and no Team 3ms
+ ✓ src/package/workforce/__test__/workforce.facade.spec.ts > WorkforceFacade > organization-list C9 has records for a Staff or a Team of the Organization 0ms
 
  Test Files  104 passed (104)
       Tests  424 passed (424)
-   Start at  14:01:41
-   Duration  4.84s (transform 16.60s, setup 0ms, import 58.12s, tests 7.21s, environment 15ms)
+   Start at  14:24:41
+   Duration  5.14s (transform 17.92s, setup 0ms, import 65.97s, tests 5.64s, environment 19ms)
 
-[Nest] 1858999  - 28/11/2026, 14:01:44   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"dest","invitationId":"f24551f1-8c3d-4038-b851-d82e7dd15f63","message":"redis down"}
-[Nest] 1859019  - 28/11/2026, 14:01:44   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"organization","invitationId":"ad733742-f198-4664-a8c3-39616175f796","message":"redis down"}
+[Nest] 1902815  - 28/11/2026, 14:24:44   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"dest","invitationId":"4780122d-ab49-41e0-a661-666328173502","message":"redis down"}
+[Nest] 1903068  - 28/11/2026, 14:24:45   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"organization","invitationId":"75c5f545-267b-4529-81dc-bb0cae4f2a53","message":"redis down"}
 ```
 
 `bash api/test/smoke/api-smoke.sh` - exit 0
@@ -95,11 +95,11 @@ smoke: all checks passed
   ok   prod: work order (201)
   ok   prod: service (201)
   ok   prod: upload image (201)
-  ok   prod: GET /uploads/work-order-service-images/596467ec-fdd9-496d-bd33-01e805e1dbc0.png (200)
+  ok   prod: GET /uploads/work-order-service-images/4ff8888e-60e8-4ddd-8dbd-92f1e7e5a2bc.png (200)
   ok   prod: served bytes (PNG-S3)
 npm run start:dev
   ok   dev: /me without token (401)
-  ok   dev: GET /uploads/work-order-service-images/596467ec-fdd9-496d-bd33-01e805e1dbc0.png (200)
+  ok   dev: GET /uploads/work-order-service-images/4ff8888e-60e8-4ddd-8dbd-92f1e7e5a2bc.png (200)
   ok   dev: served bytes (PNG-S3)
 
 boot-smoke: all checks passed
@@ -120,13 +120,13 @@ boot-smoke: all checks passed
 
  Test Files  104 passed (104)
       Tests  424 passed (424)
-   Start at  14:02:26
-   Duration  4.61s (transform 14.13s, setup 0ms, import 55.44s, tests 6.85s, environment 14ms)
+   Start at  14:25:30
+   Duration  5.11s (transform 18.19s, setup 0ms, import 64.86s, tests 5.74s, environment 14ms)
 
 
 > api@0.0.1 build
 > nest build
 
-[Nest] 1863488  - 28/11/2026, 14:02:29   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"dest","invitationId":"02d8fc92-8101-4d39-a007-c79fa010bfbe","message":"redis down"}
-[Nest] 1863619  - 28/11/2026, 14:02:29   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"organization","invitationId":"a87c64d6-b4a8-4189-a558-71c9982e710f","message":"redis down"}
+[Nest] 1907549  - 28/11/2026, 14:25:33   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"dest","invitationId":"8b4d69bb-eb99-43bd-bb2f-0a0a56fa4712","message":"redis down"}
+[Nest] 1907823  - 28/11/2026, 14:25:34   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"organization","invitationId":"2e3af549-e008-4526-a467-13e2b86f9347","message":"redis down"}
 ```
