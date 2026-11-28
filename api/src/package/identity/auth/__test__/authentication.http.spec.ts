@@ -293,12 +293,20 @@ describe('a token whose session does not resolve', () => {
         .get('/probe')
         .set('Authorization', `Bearer ${await issue(USER)}`);
       expect(gone.status).toBe(401);
+      expect(gone.headers['www-authenticate']).toContain('realm="mareos"');
+      expect(gone.headers['www-authenticate']).toContain(
+        'error="invalid_token"',
+      );
       expect(handle).toHaveBeenCalledExactlyOnceWith({ userId: USER });
 
       const notUuid = await request(app.getHttpServer())
         .get('/probe')
         .set('Authorization', `Bearer ${await issue('abc')}`);
       expect(notUuid.status).toBe(401);
+      expect(notUuid.headers['www-authenticate']).toContain('realm="mareos"');
+      expect(notUuid.headers['www-authenticate']).toContain(
+        'error="invalid_token"',
+      );
       expect(handle).toHaveBeenCalledTimes(1);
     } finally {
       await app.close();

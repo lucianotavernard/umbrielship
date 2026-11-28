@@ -12,7 +12,7 @@ import type {
   UserPayload,
 } from '@/package/shared/module/auth/user-payload.js';
 
-// Runs after JwtAuthGuard, before interceptors and pipes, so a refused Role
+// Runs after the AuthenticationGuard of @nestjs/authentication, before interceptors and pipes, so a refused Role
 // reads nothing, validates nothing and stores no upload.
 @Injectable()
 export class RolesGuard implements CanActivate {

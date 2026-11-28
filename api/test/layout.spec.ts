@@ -3,6 +3,12 @@ import { join, relative } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { AuthModule } from '@/package/shared/module/auth/auth.module.js';
+import {
+  AUTH_MODULES,
+  AuthenticationRootModule,
+} from '@/package/shared/module/auth/authentication.module.js';
+
 const srcRoot = join(import.meta.dirname, '..', 'src');
 const packageRoot = join(srcRoot, 'package');
 
@@ -311,6 +317,74 @@ describe('acme layout', () => {
     for (const file of sources(srcRoot)) {
       expect(read(file), rel(file)).not.toContain('PasswordHasher');
     }
+  });
+
+  it('authentication C8 boots AppModule and test/http.ts with the authentication guard before RolesGuard from one list', () => {
+    expect(AUTH_MODULES).toEqual([AuthenticationRootModule, AuthModule]);
+
+    for (const file of [
+      join(srcRoot, 'app.module.ts'),
+      join(srcRoot, '..', 'test', 'http.ts'),
+    ]) {
+      const code = read(file);
+      expect(code, file).toContain('...AUTH_MODULES');
+      expect(code, file).not.toMatch(
+        /\b(AuthModule|AuthenticationRootModule)\b/,
+      );
+    }
+
+    // No other module registers a global guard that could run before authentication.
+    const guards = sources(srcRoot).filter((file) =>
+      read(file).includes('APP_GUARD'),
+    );
+    expect(guards.map(rel)).toEqual([
+      'package/shared/module/auth/auth.module.ts',
+    ]);
+  });
+
+  it('authentication C18 opts out by route metadata only POST /sessions and POST /invitations/accept, and lets no route in optionally', async () => {
+    const opened: string[] = [];
+    const optional: string[] = [];
+    let handlers = 0;
+
+    for (const file of files.filter((path) =>
+      path.endsWith('.controller.ts'),
+    )) {
+      const exported = (await import(file)) as Record<string, unknown>;
+      for (const controller of Object.values(exported)) {
+        if (
+          typeof controller !== 'function' ||
+          Reflect.getMetadata('path', controller) === undefined
+        ) {
+          continue;
+        }
+
+        const targets: [string, object][] = [[controller.name, controller]];
+        for (const name of Object.getOwnPropertyNames(controller.prototype)) {
+          if (name === 'constructor') continue;
+          handlers += 1;
+          targets.push([
+            `${controller.name}.${name}`,
+            controller.prototype[name] as object,
+          ]);
+        }
+
+        for (const [label, target] of targets) {
+          const route = Reflect.getMetadata('authentication:route', target) as
+            | { public?: boolean; optional?: boolean }
+            | undefined;
+          if (route?.public) opened.push(label);
+          if (route?.optional) optional.push(label);
+        }
+      }
+    }
+
+    expect(handlers).toBeGreaterThan(50);
+    expect(opened.sort((a, b) => a.localeCompare(b))).toEqual([
+      'AuthenticationController.create',
+      'InvitationController.accept',
+    ]);
+    expect(optional).toEqual([]);
   });
 
   it('authentication C17 has no JwtStrategy, JwtAuthGuard, own Public or own CurrentUser, and controllers import both from @nestjs/authentication', () => {
