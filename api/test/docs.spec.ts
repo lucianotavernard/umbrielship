@@ -299,4 +299,38 @@ describe('documents follow the acme platform', () => {
     }
     expectNone(roadmap, gone, 'ROADMAP.md');
   });
+  it('mail C22 documents @nestjs/mail in AGENTS.md and the deploy guide', () => {
+    const agents = read('AGENTS.md');
+    const stack = agents
+      .split('\n')
+      .find((line) => line.startsWith('- API: NestJS 12'));
+    expect(stack, 'AGENTS.md has the API stack line').toBeDefined();
+    expectAll(
+      stack!,
+      ['@nestjs/mail', '0.0.2', 'SmtpTransport', 'retry: false'],
+      'the stack line',
+    );
+    expectNone(agents, ['Nodemailer'], 'AGENTS.md');
+    for (const file of skillFiles) {
+      expectNone(read(file), ['Nodemailer'], file);
+    }
+
+    const guide = read('docs/deploy-vercel-supabase.md');
+    const start = guide.indexOf('## 3. SMTP de produção');
+    const end = guide.indexOf('\n## 4. ');
+    expect(start).toBeGreaterThanOrEqual(0);
+    const smtp = guide.slice(start, end);
+    expectAll(
+      smtp,
+      [
+        '`@nestjs/mail`',
+        'o STARTTLS é obrigatório',
+        'Fora de `localhost`',
+        'Na porta 465 o TLS começa no primeiro byte; a 2465 não',
+        "from '@nestjs/mail'",
+      ],
+      'deploy guide section 3',
+    );
+    expectNone(guide, ['nodemailer'], 'the deploy guide');
+  });
 });

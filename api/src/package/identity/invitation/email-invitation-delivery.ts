@@ -1,47 +1,61 @@
 import { Injectable } from '@nestjs/common';
+import { MailError, Mailer } from '@nestjs/mail';
 
-import { EmailSender } from '@/package/shared/module/mail/contracts/email-sender.js';
-
-import { Role } from '../user/user.entity.js';
 import {
   InvitationDelivery,
   InvitationDeliveryInput,
+  InvitationDeliveryOptions,
+  InvitationDeliveryRejected,
 } from './contracts/invitation-delivery.contract.js';
-
-const roleLabels: Record<Role, string> = {
-  administrator: 'Administrador',
-  operator: 'Operador',
-  inspector: 'Inspetor',
-};
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
-}
+import { InvitationMail } from './invitation.mail.js';
 
 @Injectable()
 export class EmailInvitationDelivery implements InvitationDelivery {
-  constructor(private emailSender: EmailSender) {}
+  constructor(private mailer: Mailer) {}
 
-  async deliver({
-    email,
-    organizationName,
-    role,
-    acceptUrl,
-  }: InvitationDeliveryInput): Promise<void> {
-    const invitation = `Você foi convidado para a organização ${organizationName} como ${roleLabels[role]}.`;
+  async deliver(
+    { email, organizationName, role, acceptUrl }: InvitationDeliveryInput,
+    { signal }: InvitationDeliveryOptions,
+  ): Promise<void> {
+    try {
+      await this.mailer.send(InvitationMail, {
+        to: email,
+        data: { organizationName, role, acceptUrl },
+        signal,
+      });
+    } catch (error) {
+      // The caller's own abort reason goes back as it is.
+      if (signal.aborted && error === signal.reason) throw error;
 
-    await this.emailSender.send({
-      to: email,
-      subject: `Convite para ${organizationName}`,
-      html: [
-        `<p>Você foi convidado para a organização ${escapeHtml(organizationName)} como ${roleLabels[role]}.</p>`,
-        `<p>Para aceitar, acesse <a href="${escapeHtml(acceptUrl)}">${escapeHtml(acceptUrl)}</a></p>`,
-      ].join('\n'),
-      text: `${invitation} Para aceitar, acesse ${acceptUrl}`,
-    });
+      throw deliveryError(error);
+    }
   }
+}
+
+// The use case logs the message, so it is built from the error's kind and codes: a mail error's
+// own message may name the recipient (a refused RCPT TO lists the address).
+function deliveryError(error: unknown): Error {
+  if (!(error instanceof MailError)) {
+    const kind = error instanceof Error ? error.name : typeof error;
+    return new Error(`Mail delivery failed: ${kind}`, { cause: error });
+  }
+
+  const { command, enhancedCode, phase } = error as MailError & {
+    command?: unknown;
+    enhancedCode?: unknown;
+    phase?: unknown;
+  };
+  const reason = [
+    error.name,
+    error.code,
+    enhancedCode,
+    typeof command === 'string' ? command : undefined,
+    typeof phase === 'string' ? phase : undefined,
+  ]
+    .filter((part) => part !== undefined && part !== '')
+    .join(' ');
+
+  return error.permanent
+    ? new InvitationDeliveryRejected(reason, { cause: error })
+    : new Error(reason, { cause: error });
 }

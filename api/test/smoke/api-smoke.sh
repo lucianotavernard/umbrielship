@@ -261,6 +261,13 @@ docker start "$RD" >/dev/null; sleep 2
 kill "$API_PID"; wait "$API_PID" 2>/dev/null; start_api
 wait_mail 2; check "recovered invitation email arrived" 0 "$?"
 
+echo "shutdown"
+kill -TERM "$API_PID"
+GONE=1
+for _ in $(seq 1 20); do kill -0 "$API_PID" 2>/dev/null || { GONE=0; break; }; sleep 0.5; done
+check "SIGTERM ends the API within 10 s" 0 "$GONE"
+wait "$API_PID" 2>/dev/null; start_api
+
 echo "postgres down"
 docker stop "$PG" >/dev/null
 req GET /customers "$TA"; check "GET /customers with PostgreSQL down" 500 "$STATUS"

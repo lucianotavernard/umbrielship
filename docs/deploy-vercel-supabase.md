@@ -1,6 +1,6 @@
 # Deploy do maréOS: web na Vercel, API e banco no Render
 
-Conferido em 21/11/2026 contra a documentação oficial da Vercel, do Supabase, do Prisma 7, da Upstash, do BullMQ, do Render, do Nodemailer e do Resend, e contra o código deste repositório. A configuração da API no Render Free foi simulada localmente (veja [Testado localmente](#testado-localmente)). Preços e limites mudam; confira os links da seção [Referências](#referências) antes de contratar.
+Conferido em 21/11/2026 contra a documentação oficial da Vercel, do Supabase, do Prisma 7, da Upstash, do BullMQ, do Render e do Resend, e contra o código deste repositório. A seção 3 foi revista em 28/11/2026, quando o envio de e-mail passou para o `@nestjs/mail`. A configuração da API no Render Free foi simulada localmente (veja [Testado localmente](#testado-localmente)). Preços e limites mudam; confira os links da seção [Referências](#referências) antes de contratar.
 
 **Escopo atual:** API e banco nos planos Free do Render, para demonstração. O banco Free expira 30 dias depois de criado ([seção 1](#1-banco-de-dados)). As fotos de serviço ficam no disco efêmero do Render e se perdem a cada deploy, restart ou desligamento por inatividade. Levar as fotos para o Supabase Storage fica para depois.
 
@@ -151,7 +151,7 @@ Banco em uso: `redis`, na região us-east-2 (Ohio, a mesma área do Render), pla
 O Mailpit é só de desenvolvimento. Em produção:
 
 - **No Render Free, use a porta 2587.** Serviços Free não conseguem enviar pelas portas 25, 465 e 587, e a porta 25 é bloqueada em todos os planos. A lista de portas bloqueadas na documentação do Render não inclui a 2587. Isso não foi testado no próprio Render.
-- `api/src/package/shared/module/mail/nodemailer-email-sender.ts` fixa `secure: false`. Nesse modo, o Nodemailer conecta em texto e faz upgrade para TLS com STARTTLS quando o servidor oferece. A 2587 do Resend é STARTTLS, então funciona sem mudar o código. As portas 465 e 2465 exigem `secure: true` e não funcionam sem mudança de código.
+- `api/src/package/shared/module/mail/mail.module.ts` envia pelo `SmtpTransport` do `@nestjs/mail`, com os padrões de TLS do pacote. Fora de `localhost` (e de `127.x.x.x`), o STARTTLS é obrigatório: um servidor que não oferece STARTTLS é recusado, o convite fica com a entrega `failed`, e as credenciais nunca são enviadas sem criptografia. A 2587 do Resend é STARTTLS, então funciona sem mudar o código. Na porta 465 o TLS começa no primeiro byte; a 2465 não tem esse tratamento e não funciona sem mudança de código.
 - Resend: host `smtp.resend.com`, usuário `resend`, senha = sua API key. Portas STARTTLS: 25, 587 e 2587; TLS implícito: 465 e 2465. Se usar outro provedor, ele precisa aceitar STARTTLS numa porta que o Render Free não bloqueia.
 - Verifique no provedor o domínio do remetente (registros SPF/DKIM) e use esse domínio em `MAIL_FROM`.
 - O código só autentica quando `MAIL_USER` e `MAIL_PASS` estão os dois preenchidos.
@@ -180,7 +180,7 @@ O Mailpit é só de desenvolvimento. Em produção:
    - O endereço do `MAIL_FROM` tem de estar no domínio verificado. Se você verificou só o subdomínio, o remetente tem de ser do subdomínio. Fora do domínio, o Resend recusa o envio com erro 403.
    - O validador da API aceita qualquer texto não vazio em `MAIL_FROM`, então o formato `Nome <email>` funciona.
    - Salve e faça um novo deploy, para a API ler os valores novos.
-6. **Teste das credenciais (opcional, da sua máquina).** Antes do deploy, dá para enviar um email de teste com as mesmas opções que a API usa (`secure: false`, porta 2587, STARTTLS). Em `api/`, rode o primeiro comando e cole a API key quando ele esperar (ela não aparece na tela nem fica no histórico):
+6. **Teste das credenciais (opcional, da sua máquina).** Antes do deploy, dá para enviar um email de teste com o mesmo `SmtpTransport` do `@nestjs/mail` que a API usa (porta 2587, STARTTLS obrigatório). Em `api/`, rode o primeiro comando e cole a API key quando ele esperar (ela não aparece na tela nem fica no histórico):
 
    ```bash
    read -rs MAIL_PASS && export MAIL_PASS
@@ -189,7 +189,7 @@ O Mailpit é só de desenvolvimento. Em produção:
    Depois, troque o remetente e o destinatário e rode:
 
    ```bash
-   MAIL_FROM='maréOS <no-reply@notificacoes.seudominio.com.br>' MAIL_TO='voce@seudominio.com.br' node -e "require('nodemailer').createTransport({host:'smtp.resend.com',port:2587,secure:false,auth:{user:'resend',pass:process.env.MAIL_PASS}}).sendMail({from:process.env.MAIL_FROM,to:process.env.MAIL_TO,subject:'Teste maréOS',text:'SMTP do Resend funcionando.'}).then(i=>console.log('enviado',i.messageId),e=>{console.error('falhou:',e.message);process.exit(1)})"
+   MAIL_FROM='maréOS <no-reply@notificacoes.seudominio.com.br>' MAIL_TO='voce@seudominio.com.br' node --input-type=module -e "import 'reflect-metadata'; import { NestFactory } from '@nestjs/core'; import { MailModule, Mailer, SmtpTransport } from '@nestjs/mail'; const app = await NestFactory.createApplicationContext(MailModule.forRoot({ transport: new SmtpTransport({ host: 'smtp.resend.com', port: 2587, auth: { user: 'resend', pass: process.env.MAIL_PASS } }), from: process.env.MAIL_FROM, retry: false }), { logger: false }); try { const { messageId } = await app.get(Mailer).send({ to: process.env.MAIL_TO, subject: 'Teste maréOS', text: 'SMTP do Resend funcionando.' }); console.log('enviado', messageId); } catch (e) { console.error('falhou:', e.message); process.exitCode = 1; } finally { await app.close(); }"
    ```
 
    A saída esperada é `enviado <id>`. Esse teste confirma a API key e o domínio, mas não o bloqueio de portas do Render.
@@ -566,7 +566,7 @@ Render
 - Regiões: https://render.com/docs/regions
 
 SMTP e npm
-- Nodemailer SMTP (`secure`, STARTTLS): https://nodemailer.com/smtp
+- `@nestjs/mail` (SMTP, STARTTLS, erros): https://docs.nestjs.com/application/mail
 - Resend via SMTP: https://resend.com/docs/send-with-smtp
 - Resend, domínios e regiões: https://resend.com/docs/dashboard/domains/introduction
 - Resend, API keys: https://resend.com/docs/dashboard/api-keys/introduction

@@ -14,6 +14,8 @@ async function bootstrap() {
   mkdirSync(serviceImagesDir, { recursive: true });
 
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // On SIGTERM, the delivery worker finishes its job and the mailer closes before the process ends.
+  app.enableShutdownHooks();
   app.enableCors();
 
   app.useStaticAssets(uploadsRoot, { prefix: '/uploads' });

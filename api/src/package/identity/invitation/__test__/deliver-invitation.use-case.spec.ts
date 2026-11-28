@@ -11,17 +11,24 @@ import { User } from '../../user/user.entity.js';
 import {
   InvitationDelivery,
   InvitationDeliveryInput,
+  InvitationDeliveryOptions,
+  InvitationDeliveryRejected,
 } from '../contracts/invitation-delivery.contract.js';
 import { DeliverInvitationUseCase } from '../deliver-invitation.use-case.js';
 import { Invitation } from '../invitation.entity.js';
 
 class ScriptedInvitationDelivery implements InvitationDelivery {
   public calls: InvitationDeliveryInput[] = [];
-  public next: () => Promise<void> = async () => undefined;
+  public signals: AbortSignal[] = [];
+  public next: (signal: AbortSignal) => Promise<void> = async () => undefined;
 
-  async deliver(input: InvitationDeliveryInput): Promise<void> {
+  async deliver(
+    input: InvitationDeliveryInput,
+    { signal }: InvitationDeliveryOptions,
+  ): Promise<void> {
     this.calls.push(input);
-    return this.next();
+    this.signals.push(signal);
+    return this.next(signal);
   }
 }
 
@@ -193,6 +200,106 @@ describe('Deliver invitation', () => {
       deliveryAttempts: 1,
     });
     expect(invitationsRepository.items[1]).toMatchObject({
+      deliveryStatus: 'queued',
+      deliveryAttempts: 1,
+    });
+  });
+
+  it('mail C8 aborts the signal of an attempt that has not settled in 5000 ms', async () => {
+    vi.useFakeTimers();
+    const invitation = addInvitation();
+    delivery.next = (signal) =>
+      new Promise((_, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason), {
+          once: true,
+        });
+      });
+
+    const pending = sut.handle({ invitationId: invitation.id });
+    await vi.advanceTimersByTimeAsync(4_999);
+    expect(delivery.signals[0].aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(delivery.signals[0].aborted).toBe(true);
+    expect(await pending).toEqual({ outcome: 'retry' });
+    expect(invitationsRepository.items[0]).toMatchObject({
+      deliveryStatus: 'queued',
+      deliveryAttempts: 1,
+    });
+
+    const ignoring = addInvitation({ secret: 'cd34' });
+    delivery.next = () => new Promise(() => undefined);
+    const hanging = sut.handle({ invitationId: ignoring.id });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(delivery.signals[1].aborted).toBe(true);
+    expect(await hanging).toEqual({ outcome: 'retry' });
+    expect(invitationsRepository.items[1]).toMatchObject({
+      deliveryStatus: 'queued',
+      deliveryAttempts: 1,
+    });
+
+    const third = addInvitation({ secret: 'ef56', deliveryAttempts: 2 });
+    const last = sut.handle({ invitationId: third.id });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await last).toEqual({ outcome: 'failed' });
+    expect(invitationsRepository.items[2]).toMatchObject({
+      deliveryStatus: 'failed',
+      deliveryAttempts: 3,
+    });
+  });
+
+  it('mail C10 fails the delivery at once on InvitationDeliveryRejected', async () => {
+    delivery.next = async () => {
+      throw new InvitationDeliveryRejected('MailSmtpError 550 5.1.1 RCPT TO');
+    };
+    const first = addInvitation();
+    expect(await sut.handle({ invitationId: first.id })).toEqual({
+      outcome: 'failed',
+    });
+    expect(invitationsRepository.items[0]).toMatchObject({
+      deliveryStatus: 'failed',
+      deliveryAttempts: 1,
+    });
+    expect(invitationsRepository.items[0].lastDeliveryFailureAt).toBeInstanceOf(
+      Date,
+    );
+
+    const second = addInvitation({ secret: 'cd34', deliveryAttempts: 1 });
+    expect(await sut.handle({ invitationId: second.id })).toEqual({
+      outcome: 'failed',
+    });
+    expect(invitationsRepository.items[1]).toMatchObject({
+      deliveryStatus: 'failed',
+      deliveryAttempts: 2,
+    });
+
+    delivery.next = async () => {
+      throw new Error('MailSmtpError 451 4.7.1 RCPT TO');
+    };
+    const transient = addInvitation({ secret: 'ef56' });
+    expect(await sut.handle({ invitationId: transient.id })).toEqual({
+      outcome: 'retry',
+    });
+    expect(invitationsRepository.items[2]).toMatchObject({
+      deliveryStatus: 'queued',
+      deliveryAttempts: 1,
+    });
+    const lastTry = addInvitation({ secret: 'gh78', deliveryAttempts: 2 });
+    expect(await sut.handle({ invitationId: lastTry.id })).toEqual({
+      outcome: 'failed',
+    });
+    expect(invitationsRepository.items[3]).toMatchObject({
+      deliveryStatus: 'failed',
+      deliveryAttempts: 3,
+    });
+
+    delivery.next = async () => {
+      throw new DOMException('The operation was aborted', 'AbortError');
+    };
+    const aborted = addInvitation({ secret: 'ij90' });
+    expect(await sut.handle({ invitationId: aborted.id })).toEqual({
+      outcome: 'retry',
+    });
+    expect(invitationsRepository.items[4]).toMatchObject({
       deliveryStatus: 'queued',
       deliveryAttempts: 1,
     });

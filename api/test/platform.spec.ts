@@ -76,6 +76,43 @@ describe('api platform', () => {
     }
   });
 
+  it('mail C19 declares @nestjs/mail 0.0.2 exactly and no nodemailer package or import', () => {
+    const declared = { ...pkg.dependencies, ...pkg.devDependencies };
+    expect(pkg.dependencies['@nestjs/mail']).toBe('0.0.2');
+    expect(declared.nodemailer).toBeUndefined();
+    expect(declared['@types/nodemailer']).toBeUndefined();
+
+    const lock = JSON.parse(read(join(apiRoot, 'package-lock.json')));
+    expect(lock.packages[''].dependencies['@nestjs/mail']).toBe('0.0.2');
+    expect(lock.packages['node_modules/@nestjs/mail'].version).toBe('0.0.2');
+    expect(lock.packages['node_modules/nodemailer']).toBeUndefined();
+    expect(lock.packages['node_modules/@types/nodemailer']).toBeUndefined();
+
+    for (const file of files) {
+      const code = read(file);
+      for (const match of code.matchAll(
+        /(?:\bfrom\s+|\bimport\s+|\bimport\s*\(\s*)'([^']+)'/g,
+      )) {
+        expect(
+          match[1],
+          `${relative(apiRoot, file)} imports ${match[1]}`,
+        ).not.toBe('nodemailer');
+      }
+    }
+  });
+
+  it('mail C17 enables shutdown hooks between NestFactory.create and app.listen', () => {
+    const main = read(join(apiRoot, 'src', 'main.ts'));
+    const create = main.indexOf('NestFactory.create');
+    const hooks = main.indexOf('app.enableShutdownHooks()');
+    const listen = main.indexOf('app.listen(');
+
+    expect(create).toBeGreaterThan(-1);
+    expect(hooks).toBeGreaterThan(create);
+    expect(listen).toBeGreaterThan(hooks);
+    expect(main.split('app.enableShutdownHooks()')).toHaveLength(2);
+  });
+
   it('[C67] turns TypeScript strict on in every config the build reads, and no strict flag back off, apart from property initialization', () => {
     const buildConfig = JSON.parse(read(join(apiRoot, 'tsconfig.build.json')));
 

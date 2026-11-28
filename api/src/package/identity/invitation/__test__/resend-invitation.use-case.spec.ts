@@ -63,6 +63,26 @@ describe('ResendInvitationUseCase', () => {
     },
   );
 
+  it('mail C11 queues again an invitation that failed after a permanent refusal', async () => {
+    invitations.items.push(
+      make({
+        deliveryStatus: 'failed',
+        deliveryAttempts: 1,
+        lastDeliveryFailureAt: new Date('2026-11-28T10:00:00Z'),
+      }),
+    );
+
+    const { invitation } = await sut.handle({ invitationId: 'inv-1' });
+
+    expect(invitation.deliveryStatus).toBe('queued');
+    expect(invitations.items[0]).toMatchObject({
+      deliveryStatus: 'queued',
+      deliveryAttempts: 0,
+      lastDeliveryFailureAt: null,
+    });
+    expect(queue.enqueued).toEqual(['inv-1']);
+  });
+
   it('[C53] throws ConflictDomainException for an accepted Invitation and for one already queued', async () => {
     invitations.items.push(
       make({ status: 'accepted', deliveryStatus: 'delivered' }),
