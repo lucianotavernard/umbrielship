@@ -4,7 +4,7 @@ import { Test } from '@nestjs/testing';
 
 import { JwtAuth } from '@/package/identity/auth/jwt-auth.provider.js';
 import { ResolveSessionUseCase } from '@/package/identity/auth/resolve-session.use-case.js';
-import { AUTH_MODULES } from '@/package/shared/module/auth/authentication.module.js';
+import { AuthModule } from '@/package/shared/module/auth/auth.module.js';
 import type { UserPayload } from '@/package/shared/module/auth/user-payload.js';
 import { ConfigModule } from '@/package/shared/module/config/config.module.js';
 
@@ -45,7 +45,7 @@ export async function bootHttp({
   });
 
   const moduleRef = await Test.createTestingModule({
-    imports: [ConfigModule, ...AUTH_MODULES],
+    imports: [ConfigModule, AuthModule],
     controllers,
     providers: [
       JwtAuth,

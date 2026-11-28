@@ -1,15 +1,41 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
+import type { DynamicModule, Provider } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import {
+  Authenticate,
+  AuthenticationGuard,
+  AuthenticationModule,
+  Public,
+} from '@nestjs/authentication';
 import { describe, expect, it } from 'vitest';
 
+import { AppModule } from '@/app.module.js';
 import { AuthModule } from '@/package/shared/module/auth/auth.module.js';
-import {
-  AUTH_MODULES,
-  AuthenticationRootModule,
-} from '@/package/shared/module/auth/authentication.module.js';
+import { RolesGuard } from '@/package/shared/module/auth/roles.guard.js';
 
 const srcRoot = join(import.meta.dirname, '..', 'src');
+
+// What @Public() and @Authenticate() wrote on a controller class or handler. The key is the
+// package's `@internal` AUTHENTICATION_METADATA (0.1.8), so the C18 probes below prove it still is.
+const routeOf = (target: object) =>
+  Reflect.getMetadata('authentication:route', target) as
+    | { public?: boolean; optional?: boolean }
+    | undefined;
+
+@Public()
+class OpenProbe {}
+
+class OptionalProbe {
+  @Authenticate({ optional: true })
+  handler() {}
+}
+
+const isGuard = (provider: Provider) =>
+  typeof provider === 'object' &&
+  'provide' in provider &&
+  provider.provide === APP_GUARD;
 const packageRoot = join(srcRoot, 'package');
 
 const walk = (dir: string): string[] =>
@@ -319,19 +345,27 @@ describe('acme layout', () => {
     }
   });
 
-  it('authentication C8 boots AppModule and test/http.ts with the authentication guard before RolesGuard from one list', () => {
-    expect(AUTH_MODULES).toEqual([AuthenticationRootModule, AuthModule]);
+  it('authentication C8 registers the authentication guard before RolesGuard in the one AuthModule that AppModule and test/http.ts import', () => {
+    // The package registers no global guard of its own, so AuthModule's providers fix the order.
+    const [authentication] = Reflect.getMetadata(
+      'imports',
+      AuthModule,
+    ) as DynamicModule[];
+    expect(authentication.module).toBe(AuthenticationModule);
+    expect((authentication.providers ?? []).some(isGuard)).toBe(false);
 
-    for (const file of [
-      join(srcRoot, 'app.module.ts'),
-      join(srcRoot, '..', 'test', 'http.ts'),
-    ]) {
-      const code = read(file);
-      expect(code, file).toContain('...AUTH_MODULES');
-      expect(code, file).not.toMatch(
-        /\b(AuthModule|AuthenticationRootModule)\b/,
-      );
-    }
+    const ordered = (
+      Reflect.getMetadata('providers', AuthModule) as Provider[]
+    ).filter(isGuard);
+    expect(ordered).toEqual([
+      { provide: APP_GUARD, useExisting: AuthenticationGuard },
+      { provide: APP_GUARD, useClass: RolesGuard },
+    ]);
+
+    expect(Reflect.getMetadata('imports', AppModule)).toContain(AuthModule);
+    expect(read(join(srcRoot, '..', 'test', 'http.ts'))).toContain(
+      'imports: [ConfigModule, AuthModule]',
+    );
 
     // No other module registers a global guard that could run before authentication.
     const guards = sources(srcRoot).filter((file) =>
@@ -370,14 +404,20 @@ describe('acme layout', () => {
         }
 
         for (const [label, target] of targets) {
-          const route = Reflect.getMetadata('authentication:route', target) as
-            | { public?: boolean; optional?: boolean }
-            | undefined;
+          const route = routeOf(target);
           if (route?.public) opened.push(label);
           if (route?.optional) optional.push(label);
         }
       }
     }
+
+    expect(routeOf(OpenProbe)?.public).toBe(true);
+    expect(
+      routeOf(
+        Object.getOwnPropertyDescriptor(OptionalProbe.prototype, 'handler')
+          ?.value as object,
+      )?.optional,
+    ).toBe(true);
 
     expect(handlers).toBeGreaterThan(50);
     expect(opened.sort((a, b) => a.localeCompare(b))).toEqual([

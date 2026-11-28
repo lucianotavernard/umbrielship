@@ -1,3 +1,4 @@
+import type { Duration } from '@nestjs/authentication';
 import { z } from 'zod';
 
 import { ConfigException } from '@/package/shared/module/config/config.exception.js';
@@ -36,7 +37,7 @@ export const jwtSchema = z.object({
       message: 'JWT_SECRET (jwt.secret) must be at least 32 bytes',
     }),
   expirationIn: z.string().refine(
-    (value) => {
+    (value): value is Extract<Duration, string> => {
       const lifetime = lifetimeInMs(value);
       return lifetime >= MIN_LIFETIME_MS && lifetime <= MAX_LIFETIME_MS;
     },

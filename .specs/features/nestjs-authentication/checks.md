@@ -34,7 +34,7 @@ Proof: run api | ✓ authentication.http.spec.ts > authentication C7 runs a Publ
 
 **C8** - `POST /customers` answers 401 without a token, 403 to an `inspector` and 201 to an `operator` (AC 8)
 Proof: run api | ✓ roles.guard.spec.ts > authentication C8 answers 401 to an anonymous POST /customers, 403 to an inspector and 201 to an operator
-Proof: run api | ✓ layout.spec.ts > authentication C8 boots AppModule and test/http.ts with the authentication guard before RolesGuard from one list
+Proof: run api | ✓ layout.spec.ts > authentication C8 registers the authentication guard before RolesGuard in the one AuthModule that AppModule and test/http.ts import
 Proof: `bash api/test/smoke/api-smoke.sh`
 
 **C9** - `GET /organizations` answers 401 without a token, 403 to an `administrator` of an ordinary Organization and 200 to an internal `administrator` (AC 9)
@@ -113,7 +113,7 @@ Proof: run api | ✓ shared-config.spec.ts > authentication C23 refuses a JWT_EX
 | lifetime bounds (7) | `1s` C23 · `1000ms` C23 · `36525d` C23 · `0s` C23 · `999ms` C23 · `5300w` C23 · `36526d` C23 | - |
 | ways to open a route (3) | `@Public()` on a handler C18 · `@Public()` on a controller class C18 · `@Authenticate({ optional: true })` C18 | - |
 | AC 14 examples (2) | before `exp` C14 · one second after C14 | - |
-| startup config: `AuthenticationModule` options and guard order (2 assemblies, one `AUTH_MODULES` list) | `AppModule` through `npm run start:prod` C8, C11, C20 · test harness `test/http.ts` C1, C8, C11 | - |
+| startup config: `AuthenticationModule` options and guard order (2 assemblies, one `AuthModule`) | `AppModule` through `npm run start:prod` C8, C11, C20 · test harness `test/http.ts` C1, C8, C11 | - |
 | removed files (4) | `jwt.strategy.ts` C17 · `jwt-auth.guard.ts` C17 · `public.ts` C17 · `current-user.decorator.ts` C17 | - |
 | removed packages (4) | `@nestjs/passport` C16 · `@nestjs/jwt` C16 · `passport-jwt` C16 · `@types/passport-jwt` C16 | - |
 | readers in `Changes underneath` (6) | `platform.spec.ts` C16 · `layout.spec.ts` C18 · `AGENTS.md` C19 · modular-architecture skill C19 · `ROADMAP.md` C19 · web `auth.interceptor.ts`, which reads only the status, C4 | - |
@@ -136,5 +136,6 @@ Proof: run api | ✓ shared-config.spec.ts > authentication C23 refuses a JWT_EX
 - **Settled mid-build:** user: "Igual ao histórico (Recomendado)" - commits are authored `luciano tavernard <lucianotavernard@gmail.com>`, passed per commit with `git -c`, since git has no identity configured
 - **Dispatched:** Verifier at `55266aa` - returned FAIL, 5 findings (no screens sub-agent: no criterion cites a capture); resumed at `b461b46` for C23 and the five fixes - returned PASS. In finding 4's evidence the quoted regex `(Get\|Post\|Put\|Delete)` was reworded without pipes, which the gate reads as cell borders; its meaning is unchanged
 - **Boundary:** C1-C22 closed at `55266aa`; the five Verifier findings closed and C23 appended at `b461b46`; `proofs.md` 35 pass, 0 fail at `b461b46`
+- **After review (PR #8, the-judge round 1):** F1 replaced `AuthenticationRootModule` and `AUTH_MODULES` with one `AuthModule` that imports the package with `globalGuard: false` and registers its guard before `RolesGuard` (AD-126); C8's layout proof was renamed with that test, claim unchanged. F2 narrowed `Encrypter.encrypt` to `{ sub: string }`. F3 typed the lifetime refine as a `Duration` predicate. F4 added two probes to C18. F5 gave C1 its own `describe` with try/finally. A swap of the two guards fails both C8 tests
 - **Abandoned:** the C12 and C13 proofs first named a new `shared.config.spec.ts`; the module already has `src/package/shared/module/config/__test__/shared-config.spec.ts`, so the tests went there and only the file token of the two selectors changed, claims and values unchanged. That spec's `valid` fixture had `JWT_SECRET: 'secret'` (6 bytes), which the new environment contract (door 4) refuses, so it now holds a 32-byte secret; C63's assertions are unchanged
 - **Notes:** `test/http.ts` issues each `users` token through `TokenService` before returning, so `sign` stays synchronous and the 12 HTTP specs keep their calls; `issue` signs any `sub`, for C6. C11's test also boots `AuthenticationModule` with refresh tokens on in the same `NODE_ENV=production` and expects the package's store error, so the green boot is not a guard that never runs
