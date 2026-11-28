@@ -523,19 +523,49 @@ describe('acme layout', () => {
     const controllers = files.filter((path) => path.endsWith('.controller.ts'));
     expect(controllers.length).toBeGreaterThanOrEqual(15);
 
+    // Every way a controller could read the Role or the internal flag of the session.
+    const roleReads = (code: string) => {
+      const sessions = [...code.matchAll(/@CurrentUser\(\)\s+(\w+)/g)].map(
+        ([, name]) => name,
+      );
+      const rules: [string, RegExp][] = [
+        ['a dotted read', /\.(role|internal)\b/],
+        ['a bracket read', /\[\s*['"`](role|internal)['"`]\s*\]/],
+        [
+          'a keyed @CurrentUser()',
+          /@CurrentUser\(\s*['"`](role|internal)['"`]/,
+        ],
+        ['a destructured @CurrentUser()', /@CurrentUser\(\)\s*\{/],
+        ['the raw request', /@(Req|Request)\(/],
+        ...sessions.map((name): [string, RegExp] => [
+          `a destructured ${name}`,
+          new RegExp(
+            `\\{[^}]*\\b(role|internal)\\b[^}]*\\}\\s*=\\s*${name}\\b`,
+          ),
+        ]),
+      ];
+      return rules
+        .filter(([, rule]) => rule.test(code))
+        .map(([reason]) => reason);
+    };
+
+    // The rules catch each form, so an empty list below means none is there.
+    const session = '@CurrentUser() user: UserPayload,';
+    for (const offending of [
+      `${session} if (user.role === 'operator')`,
+      `${session} if (user['internal'])`,
+      "@CurrentUser('role') role: Role,",
+      '@CurrentUser() { role }: UserPayload,',
+      '@Req() request: Request,',
+      `${session} const { sub, role } = user;`,
+    ]) {
+      expect(roleReads(offending), offending).not.toEqual([]);
+    }
+    expect(roleReads(`${session} user.organizationId`)).toEqual([]);
+
     for (const file of controllers) {
       const code = read(file);
-      // No Role or internal flag is read, whether from @CurrentUser(), a destructured session or
-      // the raw request, which no controller takes.
-      expect(code, `${rel(file)} reads a Role`).not.toMatch(
-        /\.(role|internal)\b/,
-      );
-      expect(code, `${rel(file)} destructures the session`).not.toMatch(
-        /@CurrentUser\(\)\s*\{/,
-      );
-      expect(code, `${rel(file)} takes the request`).not.toMatch(
-        /@(Req|Request)\(/,
-      );
+      expect(roleReads(code), rel(file)).toEqual([]);
       for (const name of [
         'ForbiddenException',
         'UseGuards',
