@@ -1,13 +1,19 @@
 import { Injectable } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
+import { TokenService } from '@nestjs/authentication';
 
 import { Encrypter } from '@/package/shared/module/cryptography/contracts/encrypter.js';
 
 @Injectable()
 export class JwtEncrypter implements Encrypter {
-  constructor(private jwtService: JwtService) {}
+  constructor(private tokenService: TokenService) {}
 
-  encrypt(payload: Record<string, unknown>): Promise<string> {
-    return this.jwtService.signAsync(payload);
+  async encrypt({ sub, ...claims }: Record<string, unknown>): Promise<string> {
+    if (typeof sub !== 'string') {
+      throw new TypeError('A token needs the User id as a string sub');
+    }
+
+    const { accessToken } = await this.tokenService.issue(sub, { claims });
+
+    return accessToken;
   }
 }

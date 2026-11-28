@@ -7,12 +7,12 @@ import {
   Param,
   Post,
 } from '@nestjs/common';
+import { CurrentUser } from '@nestjs/authentication';
 import { z } from 'zod';
 
 import { ConflictDomainException } from '@/package/shared/lib/exception/conflict-domain.exception.js';
 import { NotFoundDomainException } from '@/package/shared/lib/exception/not-found-domain.exception.js';
 import { ZodValidationPipe } from '@/package/shared/lib/http/zod-validation.pipe.js';
-import { CurrentUser } from '@/package/shared/module/auth/current-user.decorator.js';
 import { Roles } from '@/package/shared/module/auth/roles.js';
 import type { UserPayload } from '@/package/shared/module/auth/user-payload.js';
 

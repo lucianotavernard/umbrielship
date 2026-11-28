@@ -7,9 +7,18 @@ export const environmentSchema = z
   .optional()
   .default('development');
 
+// What @nestjs/authentication accepts: an HS256 secret of at least 32 bytes, and a lifetime such
+// as `15m` or `1d`, never a bare number such as `86400`.
 export const jwtSchema = z.object({
-  secret: z.string(),
-  expirationIn: z.string(),
+  secret: z
+    .string()
+    .refine((secret) => Buffer.byteLength(secret, 'utf8') >= 32, {
+      message: 'JWT_SECRET (jwt.secret) must be at least 32 bytes',
+    }),
+  expirationIn: z.string().regex(/^\d+(\.\d+)?(ms|s|m|h|d|w)$/, {
+    message:
+      'JWT_EXPIRATION_IN (jwt.expirationIn) must be a number with ms, s, m, h, d or w, such as 1d',
+  }),
 });
 
 export const databaseSchema = z.object({

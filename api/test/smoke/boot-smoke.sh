@@ -41,7 +41,7 @@ for _ in $(seq 1 60); do docker exec "$PG" pg_isready -U postgres >/dev/null 2>&
 sleep 2
 
 cd "$API_DIR"
-export NODE_ENV=development PORT="$API_PORT" JWT_SECRET=boot-secret JWT_EXPIRATION_IN=1d
+export NODE_ENV=development PORT="$API_PORT" JWT_SECRET=boot-secret-of-at-least-32-bytes-ok JWT_EXPIRATION_IN=1d
 export DATABASE_URL="postgresql://postgres:pw@127.0.0.1:$PG_PORT/umb"
 export REDIS_URL="redis://127.0.0.1:$RD_PORT" WEB_ORIGIN="http://localhost:4200"
 export MAIL_HOST=127.0.0.1 MAIL_PORT="$SMTP_PORT" MAIL_FROM="no-reply@mareos.local"
@@ -74,7 +74,9 @@ req() { # req METHOD PATH [TOKEN] [JSON]
 
 printf 'PNG-S3' >"$WORK/image.png"
 
-echo "npm run start:prod"
+echo "npm run start:prod (NODE_ENV=production)"
+# In production @nestjs/authentication refuses to start while a feature it runs lacks a store.
+export NODE_ENV=production
 start_api start:prod
 req GET /me; check "prod: /me without token" 401 "$STATUS"
 req POST /sessions "" '{"email":"admin@mareos.test","password":"change-me-123"}'; check "prod: sign in" 201 "$STATUS"
@@ -96,6 +98,7 @@ check "prod: served bytes" "PNG-S3" "$(cat "$WORK/served")"
 stop_api
 
 echo "npm run start:dev"
+export NODE_ENV=development
 start_api start:dev
 req GET /me; check "dev: /me without token" 401 "$STATUS"
 STATUS="$(curl -s -o "$WORK/served" -w '%{http_code}' "http://127.0.0.1:$API_PORT$URL")"

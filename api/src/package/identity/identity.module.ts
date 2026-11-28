@@ -13,7 +13,7 @@ import { WorkforceModule } from '@/package/workforce/workforce.module.js';
 import { AuthenticateUserUseCase } from './auth/authenticate-user.use-case.js';
 import { AuthenticationController } from './auth/authentication.controller.js';
 import { GetProfileUseCase } from './auth/get-profile.use-case.js';
-import { JwtStrategy } from './auth/jwt.strategy.js';
+import { JwtAuth } from './auth/jwt-auth.provider.js';
 import { ResolveSessionUseCase } from './auth/resolve-session.use-case.js';
 import { SwitchOrganizationUseCase } from './auth/switch-organization.use-case.js';
 import { IOrganizationsRepository } from './organization/contracts/organization-repository.contract.js';
@@ -74,7 +74,7 @@ import { PrismaUsersRepository } from './user/user.repository.js';
     InvitationController,
   ],
   providers: [
-    JwtStrategy,
+    JwtAuth,
     AuthenticateUserUseCase,
     GetProfileUseCase,
     ResolveSessionUseCase,

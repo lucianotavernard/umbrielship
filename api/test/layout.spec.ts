@@ -14,6 +14,8 @@ const walk = (dir: string): string[] =>
   });
 
 const all = walk(packageRoot);
+const sources = (dir: string) =>
+  walk(dir).filter((path) => path.endsWith('.ts') && statSync(path).isFile());
 const files = all.filter((path) => statSync(path).isFile());
 const dirs = all.filter((path) => statSync(path).isDirectory());
 const rel = (path: string) => relative(srcRoot, path);
@@ -283,6 +285,70 @@ describe('acme layout', () => {
       'POST /accept',
       'POST /sessions',
     ]);
+  });
+
+  it('authentication C10 keeps @nestjs/authentication out of use cases and entities and reads no AuthenticationContext', () => {
+    const domain = files.filter(
+      (path) => path.endsWith('.use-case.ts') || path.endsWith('.entity.ts'),
+    );
+    expect(domain.length).toBeGreaterThan(0);
+    for (const file of domain) {
+      expect(read(file), rel(file)).not.toContain('@nestjs/authentication');
+    }
+
+    for (const file of sources(srcRoot)) {
+      expect(read(file), rel(file)).not.toContain('AuthenticationContext');
+    }
+  });
+
+  it('authentication C15 binds Hasher to BcryptHasher and never names PasswordHasher', () => {
+    expect(
+      read(
+        join(packageRoot, 'shared/module/cryptography/cryptography.module.ts'),
+      ),
+    ).toMatch(/\{\s*provide:\s*Hasher,\s*useClass:\s*BcryptHasher\s*\}/);
+
+    for (const file of sources(srcRoot)) {
+      expect(read(file), rel(file)).not.toContain('PasswordHasher');
+    }
+  });
+
+  it('authentication C17 has no JwtStrategy, JwtAuthGuard, own Public or own CurrentUser, and controllers import both from @nestjs/authentication', () => {
+    const names = sources(srcRoot).map((file) => file.split('/').pop());
+    for (const gone of [
+      'jwt.strategy.ts',
+      'jwt-auth.guard.ts',
+      'public.ts',
+      'current-user.decorator.ts',
+    ]) {
+      expect(names, gone).not.toContain(gone);
+    }
+
+    for (const file of sources(srcRoot)) {
+      expect(read(file), rel(file)).not.toMatch(
+        /class (JwtStrategy|JwtAuthGuard)\b/,
+      );
+    }
+
+    let decorated = 0;
+    for (const file of files.filter((path) =>
+      path.endsWith('.controller.ts'),
+    )) {
+      const code = read(file);
+      for (const name of ['Public', 'CurrentUser']) {
+        if (!code.includes(`@${name}(`)) continue;
+        decorated += 1;
+        const imported = [
+          ...code.matchAll(/import \{([^}]*)\} from '([^']+)'/g),
+        ].find(([, names]) =>
+          names.split(',').some((item) => item.trim() === name),
+        );
+        expect(imported?.[2], `${rel(file)} imports ${name}`).toBe(
+          '@nestjs/authentication',
+        );
+      }
+    }
+    expect(decorated).toBeGreaterThanOrEqual(13);
   });
 
   it('template C12 every POST, PUT and DELETE handler under customer and work-order declares its Roles', () => {
