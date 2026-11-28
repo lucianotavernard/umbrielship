@@ -1,5 +1,6 @@
 import { AuthenticationModule, type Duration } from '@nestjs/authentication';
 
+import { AuthModule } from '@/package/shared/module/auth/auth.module.js';
 import type { UserPayload } from '@/package/shared/module/auth/user-payload.js';
 import { ConfigModule } from '@/package/shared/module/config/config.module.js';
 import { ConfigService } from '@/package/shared/module/config/config.service.js';
@@ -25,3 +26,7 @@ export const AuthenticationRootModule = AuthenticationModule.forRootAsync({
     refreshToken: false,
   }),
 });
+
+// The guards in the order they run: authentication, then RolesGuard. AppModule and test/http.ts
+// both spread this list, so the order the specs prove is the order the API boots with.
+export const AUTH_MODULES = [AuthenticationRootModule, AuthModule];

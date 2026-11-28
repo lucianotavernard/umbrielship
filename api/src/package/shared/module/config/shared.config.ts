@@ -7,6 +7,26 @@ export const environmentSchema = z
   .optional()
   .default('development');
 
+// A lifetime in milliseconds, read as @nestjs/authentication reads one; NaN when it cannot.
+const LIFETIME_UNITS = {
+  ms: 1,
+  s: 1_000,
+  m: 60_000,
+  h: 3_600_000,
+  d: 86_400_000,
+  w: 604_800_000,
+} as const;
+const lifetimeInMs = (value: string) => {
+  const match = /^(\d+(?:\.\d+)?)(ms|s|m|h|d|w)$/.exec(value);
+  if (!match) return Number.NaN;
+  const unit = match[2] as keyof typeof LIFETIME_UNITS;
+  return Math.round(Number(match[1]) * LIFETIME_UNITS[unit]);
+};
+// Tokens carry whole seconds, so a shorter lifetime expires as it is issued; the package refuses
+// anything longer than 100 years.
+const MIN_LIFETIME_MS = 1_000;
+const MAX_LIFETIME_MS = 100 * 365.25 * 86_400_000;
+
 // What @nestjs/authentication accepts: an HS256 secret of at least 32 bytes, and a lifetime such
 // as `15m` or `1d`, never a bare number such as `86400`.
 export const jwtSchema = z.object({
@@ -15,10 +35,16 @@ export const jwtSchema = z.object({
     .refine((secret) => Buffer.byteLength(secret, 'utf8') >= 32, {
       message: 'JWT_SECRET (jwt.secret) must be at least 32 bytes',
     }),
-  expirationIn: z.string().regex(/^\d+(\.\d+)?(ms|s|m|h|d|w)$/, {
-    message:
-      'JWT_EXPIRATION_IN (jwt.expirationIn) must be a number with ms, s, m, h, d or w, such as 1d',
-  }),
+  expirationIn: z.string().refine(
+    (value) => {
+      const lifetime = lifetimeInMs(value);
+      return lifetime >= MIN_LIFETIME_MS && lifetime <= MAX_LIFETIME_MS;
+    },
+    {
+      message:
+        'JWT_EXPIRATION_IN (jwt.expirationIn) must be a number with ms, s, m, h, d or w, from 1s to 100 years, such as 1d',
+    },
+  ),
 });
 
 export const databaseSchema = z.object({

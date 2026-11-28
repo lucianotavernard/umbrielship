@@ -84,7 +84,23 @@ describe('sharedConfigFactory', () => {
     expect(load({ JWT_EXPIRATION_IN: '1d' }).jwt.expirationIn).toBe('1d');
     expect(load({ JWT_EXPIRATION_IN: '15m' }).jwt.expirationIn).toBe('15m');
 
-    for (const value of ['86400', '1 day']) {
+    for (const value of ['86400', '1 day', '15min']) {
+      expect(() => load({ JWT_EXPIRATION_IN: value }), value).toThrow(
+        ConfigException,
+      );
+      expect(() => load({ JWT_EXPIRATION_IN: value }), value).toThrow(
+        /jwt\.expirationIn/,
+      );
+    }
+  });
+
+  it('authentication C23 refuses a JWT_EXPIRATION_IN under one second or over 100 years naming jwt.expirationIn', () => {
+    for (const value of ['1s', '1000ms', '36525d']) {
+      expect(load({ JWT_EXPIRATION_IN: value }).jwt.expirationIn).toBe(value);
+    }
+
+    // `999ms` is a token whose exp equals its iat; `5300w` and `36526d` pass 100 years.
+    for (const value of ['0s', '999ms', '5300w', '36526d']) {
       expect(() => load({ JWT_EXPIRATION_IN: value }), value).toThrow(
         ConfigException,
       );

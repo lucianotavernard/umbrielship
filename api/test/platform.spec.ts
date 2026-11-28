@@ -65,7 +65,9 @@ describe('api platform', () => {
 
     for (const file of files) {
       const code = read(file);
-      for (const match of code.matchAll(/from\s+'([^']+)'/g)) {
+      for (const match of code.matchAll(
+        /(?:\bfrom\s+|\bimport\s+|\bimport\s*\(\s*)'([^']+)'/g,
+      )) {
         expect(
           removed.includes(match[1]) || match[1].startsWith('passport'),
           `${relative(apiRoot, file)} imports ${match[1]}`,

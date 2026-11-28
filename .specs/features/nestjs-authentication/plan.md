@@ -36,7 +36,7 @@ the package.
 1. `POST /sessions` with email and password -> `AuthenticationController` (exists) - validates with Zod and calls `AuthenticateUserUseCase` (exists), unchanged
 2. `AuthenticateUserUseCase` (exists) - checks the password through `Hasher` (`BcryptHasher`, exists) and asks its token contract (exists, `Encrypter` today) for a token for the User id; the adapter behind that contract calls `TokenService.issue(userId)` of `AuthenticationModule` (door 1), which signs `{ sub, jti, iat, exp }` with HS256, `JWT_SECRET` and the `JWT_EXPIRATION_IN` lifetime, with no `iss`, no `aud` and no refresh token (door 2)
 3. out: 201 `{ access_token }`, as today
-4. any later request -> `AuthenticationGuard` (door 1), global, from `AuthenticationModule.forRootAsync` (built once as `AuthenticationRootModule` in `shared/module/auth/authentication.module.ts`, which `AppModule` and `test/http.ts` both import before `AuthModule`) - skips `@Public()` handlers; otherwise asks the bearer provider (new, a `JwtBearerProvider<UserPayload>` subclass), which verifies the signature and `exp` and calls `ResolveSessionUseCase` (exists) with `sub`; a bad token, a `null` user or no credentials answers 401 with the package's body (door 3)
+4. any later request -> `AuthenticationGuard` (door 1), global, from `AuthenticationModule.forRootAsync` (built once as `AuthenticationRootModule` in `shared/module/auth/authentication.module.ts`; `AppModule` and `test/http.ts` both spread `AUTH_MODULES`, which lists it before `AuthModule`) - skips `@Public()` handlers; otherwise asks the bearer provider (new, a `JwtBearerProvider<UserPayload>` subclass), which verifies the signature and `exp` and calls `ResolveSessionUseCase` (exists) with `sub`; a bad token, a `null` user or no credentials answers 401 with the package's body (door 3)
 5. `RolesGuard` (exists), global, registered after the authentication guard - reads `request.user`, which the package sets, and answers 403 to a Role the handler does not declare; `InternalAdministratorGuard` (exists) does the same on the internal administration routes
 6. Controller (exists) - reads the package's `@CurrentUser()` and calls its use case with `user.organizationId`, as today
 7. at startup -> `sharedConfigFactory` (exists) - refuses a `JWT_SECRET` under 32 bytes and a `JWT_EXPIRATION_IN` the module cannot read (door 4); `AuthenticationModule` then boots with `NODE_ENV=production` and no store, since `refreshToken: false` uses none
@@ -114,6 +114,10 @@ stored data.
 | 3. 401 body and challenge | `{"message":"Unauthorized","statusCode":401,"errorCode":"missing_credentials"}` and `WWW-Authenticate: Bearer realm="mareos"`; `error="invalid_token"` added for a refused token | An exception filter that rewrites the body back to `{"message":"Unauthorized","statusCode":401}`: it fights the package's errors, and no consumer reads the body |
 | 4. Environment contract | `jwt.secret`: `z.string().refine((s) => Buffer.byteLength(s) >= 32)`; `jwt.expirationIn`: `z.string().regex(/^\d+(\.\d+)?(ms\|s\|m\|h\|d\|w)$/)` | `allowShortSecret: true`: keeps a secret guessable offline from any token and logs a warning; production's secret is generated with `openssl rand -base64 48` (64 characters) per `docs/deploy-vercel-supabase.md` |
 
+- Door 4 also bounds the lifetime, as the package reads it: `JWT_EXPIRATION_IN` from `1s` to 100 years
+  (`100 * 365.25` days). Under one second a token's `exp` equals its `iat`; over 100 years the
+  package fails at boot with its own `TypeError` instead of a `ConfigException` (Verifier finding 2,
+  check C23).
 - Nothing else in this change is hard to reverse: the bearer provider, the token adapter and the
   module wiring are code behind existing contracts.
 
