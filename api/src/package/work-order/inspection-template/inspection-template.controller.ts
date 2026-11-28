@@ -12,13 +12,14 @@ import {
   Query,
 } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
+import { Can } from '@nestjs/authorization';
 import { z } from 'zod';
 
 import { AlreadyExistsDomainException } from '@/package/shared/lib/exception/already-exists-domain.exception.js';
 import { NotFoundDomainException } from '@/package/shared/lib/exception/not-found-domain.exception.js';
 import { ZodValidationPipe } from '@/package/shared/lib/http/zod-validation.pipe.js';
-import { Roles } from '@/package/shared/module/auth/roles.js';
 import type { UserPayload } from '@/package/shared/module/auth/user-payload.js';
+import { WorkOrderPolicy } from '@/package/work-order/work-order.policy.js';
 
 import { CreateInspectionTemplateUseCase } from './create-inspection-template.use-case.js';
 import { DeleteInspectionTemplateUseCase } from './delete-inspection-template.use-case.js';
@@ -89,6 +90,7 @@ export class InspectionTemplateController {
     private getInspectionTemplateById: GetInspectionTemplateByIdUseCase,
   ) {}
 
+  @Can.Anyone()
   @Get()
   async get(
     @CurrentUser() user: UserPayload,
@@ -119,6 +121,7 @@ export class InspectionTemplateController {
     };
   }
 
+  @Can.Anyone()
   @Get(':id')
   async getById(@CurrentUser() user: UserPayload, @Param('id') id: string) {
     try {
@@ -138,7 +141,7 @@ export class InspectionTemplateController {
     }
   }
 
-  @Roles('administrator')
+  @Can(WorkOrderPolicy, 'manageInspections')
   @Post()
   async create(
     @CurrentUser() user: UserPayload,
@@ -164,7 +167,7 @@ export class InspectionTemplateController {
     }
   }
 
-  @Roles('administrator')
+  @Can(WorkOrderPolicy, 'manageInspections')
   @Put(':id')
   async edit(
     @CurrentUser() user: UserPayload,
@@ -194,7 +197,7 @@ export class InspectionTemplateController {
     }
   }
 
-  @Roles('administrator')
+  @Can(WorkOrderPolicy, 'manageInspections')
   @Delete(':id')
   @HttpCode(204)
   async delete(@CurrentUser() user: UserPayload, @Param('id') id: string) {

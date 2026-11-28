@@ -10,13 +10,14 @@ import {
   Post,
 } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
+import { Can } from '@nestjs/authorization';
 import { z } from 'zod';
 
 import { ConflictDomainException } from '@/package/shared/lib/exception/conflict-domain.exception.js';
 import { NotFoundDomainException } from '@/package/shared/lib/exception/not-found-domain.exception.js';
 import { ZodValidationPipe } from '@/package/shared/lib/http/zod-validation.pipe.js';
-import { Roles } from '@/package/shared/module/auth/roles.js';
 import type { UserPayload } from '@/package/shared/module/auth/user-payload.js';
+import { WorkOrderPolicy } from '@/package/work-order/work-order.policy.js';
 
 import { AssignInspectionTemplateUseCase } from './assign-inspection-template.use-case.js';
 import { FetchInspectionAssignmentsUseCase } from './fetch-inspection-assignments.use-case.js';
@@ -85,6 +86,7 @@ export class InspectionAssignmentController {
     private removeInspectionAssignment: RemoveInspectionAssignmentUseCase,
   ) {}
 
+  @Can.Anyone()
   @Get('/inspection-assignments')
   async getAll(@CurrentUser() user: UserPayload) {
     const { inspectionAssignments } =
@@ -95,6 +97,7 @@ export class InspectionAssignmentController {
     return { inspectionAssignments: inspectionAssignments.map(presentSummary) };
   }
 
+  @Can.Anyone()
   @Get('/work-orders/:workOrderId/inspection-assignments')
   async get(
     @CurrentUser() user: UserPayload,
@@ -117,7 +120,7 @@ export class InspectionAssignmentController {
     }
   }
 
-  @Roles('administrator')
+  @Can(WorkOrderPolicy, 'manageInspections')
   @Post('/work-orders/:workOrderId/inspection-assignments')
   async create(
     @CurrentUser() user: UserPayload,
@@ -144,7 +147,7 @@ export class InspectionAssignmentController {
     }
   }
 
-  @Roles('administrator')
+  @Can(WorkOrderPolicy, 'manageInspections')
   @Delete('/work-orders/:workOrderId/inspection-assignments/:id')
   @HttpCode(204)
   async delete(

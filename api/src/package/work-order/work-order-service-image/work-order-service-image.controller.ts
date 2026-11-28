@@ -14,13 +14,14 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
+import { Can } from '@nestjs/authorization';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Express } from 'express';
 import { diskStorage } from 'multer';
 
 import { NotFoundDomainException } from '@/package/shared/lib/exception/not-found-domain.exception.js';
-import { Roles, WRITERS } from '@/package/shared/module/auth/roles.js';
 import type { UserPayload } from '@/package/shared/module/auth/user-payload.js';
+import { WorkOrderPolicy } from '@/package/work-order/work-order.policy.js';
 
 import { AddWorkOrderServiceImageUseCase } from './add-work-order-service-image.use-case.js';
 import { FetchWorkOrderServiceImagesUseCase } from './fetch-work-order-service-images.use-case.js';
@@ -52,6 +53,7 @@ export class WorkOrderServiceImageController {
     private removeWorkOrderServiceImage: RemoveWorkOrderServiceImageUseCase,
   ) {}
 
+  @Can.Anyone()
   @Get()
   async get(
     @CurrentUser() user: UserPayload,
@@ -75,7 +77,7 @@ export class WorkOrderServiceImageController {
     }
   }
 
-  @Roles(...WRITERS)
+  @Can(WorkOrderPolicy, 'write')
   @Post()
   @UseInterceptors(FileInterceptor('file', serviceImageMulterOptions()))
   async upload(
@@ -108,7 +110,7 @@ export class WorkOrderServiceImageController {
     }
   }
 
-  @Roles(...WRITERS)
+  @Can(WorkOrderPolicy, 'write')
   @Delete(':id')
   @HttpCode(204)
   async delete(

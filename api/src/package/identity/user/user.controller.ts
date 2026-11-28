@@ -6,18 +6,18 @@ import {
   NotFoundException,
   Post,
   Query,
-  UseGuards,
   UsePipes,
 } from '@nestjs/common';
+import { Can } from '@nestjs/authorization';
 import { z } from 'zod';
 
+import { IdentityPolicy } from '@/package/identity/identity.policy.js';
 import { AlreadyExistsDomainException } from '@/package/shared/lib/exception/already-exists-domain.exception.js';
 import { NotFoundDomainException } from '@/package/shared/lib/exception/not-found-domain.exception.js';
 import { pageQueryParamSchema } from '@/package/shared/lib/http/page-query.js';
 import { ZodValidationPipe } from '@/package/shared/lib/http/zod-validation.pipe.js';
 import { ROLES } from '@/package/shared/module/auth/user-payload.js';
 
-import { InternalAdministratorGuard } from '../organization/internal-administrator.guard.js';
 import { CreateUserUseCase } from './create-user.use-case.js';
 import { FetchUsersUseCase } from './fetch-users.use-case.js';
 
@@ -37,7 +37,7 @@ const fetchUsersQuerySchema = pageQueryParamSchema.extend({
 
 type FetchUsersQuerySchema = z.infer<typeof fetchUsersQuerySchema>;
 
-@UseGuards(InternalAdministratorGuard)
+@Can(IdentityPolicy, 'administerPlatform')
 @Controller('/users')
 export class UserController {
   constructor(

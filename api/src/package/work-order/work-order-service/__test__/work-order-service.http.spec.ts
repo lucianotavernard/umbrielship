@@ -134,6 +134,37 @@ describe('POST /work-orders/:workOrderId/services', () => {
     expect(workforce.assignments.items).toHaveLength(0);
   });
 
+  it('authorization C14 answers 403 Forbidden to a non-administrator naming a Responsável on POST services and stores nothing', async () => {
+    const refused = await post('wo1', { staffId: STAFF }, 'operator');
+    expect(refused.status).toBe(403);
+    expect(refused.body).toEqual({ statusCode: 403, message: 'Forbidden' });
+    expect(workOrders.services.items).toHaveLength(0);
+    expect(workforce.assignments.items).toHaveLength(0);
+
+    expect((await post('wo1', {}, 'operator')).status).toBe(201);
+    expect(workforce.assignments.items).toHaveLength(0);
+
+    const assigned = await post('wo1', { teamId: TEAM }, 'administrator');
+    expect(assigned.status).toBe(201);
+    expect(workOrders.services.items).toHaveLength(2);
+    expect(
+      workforce.assignments.items.map(
+        (item) => `${item.workOrderServiceId}/${item.staffId}/${item.teamId}`,
+      ),
+    ).toEqual([`${assigned.body.service.id}/null/${TEAM}`]);
+  });
+
+  it('authorization C15 answers 400, never 500, when a service body cannot be read by the guard', async () => {
+    const array = await request(app.getHttpServer())
+      .post('/work-orders/wo1/services')
+      .set('Authorization', `Bearer ${tokens.operator}`)
+      .send([]);
+    expect(array.status).toBe(400);
+
+    expect((await post('wo1', { staffId: '' }, 'operator')).status).toBe(400);
+    expect(workOrders.services.items).toHaveLength(0);
+  });
+
   it('workforce C23 answers 201, 400, 404 and 409', async () => {
     const created = await post('wo1', { teamId: TEAM });
     expect(created.status).toBe(201);

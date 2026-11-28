@@ -1,5 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
+import { Can } from '@nestjs/authorization';
 
 import type { UserPayload } from '@/package/shared/module/auth/user-payload.js';
 
@@ -10,6 +11,7 @@ import { FetchAssignmentsUseCase } from './fetch-assignments.use-case.js';
 export class AssignmentController {
   constructor(private fetchAssignments: FetchAssignmentsUseCase) {}
 
+  @Can.Anyone()
   @Get()
   async get(@CurrentUser() user: UserPayload) {
     const { assignments } = await this.fetchAssignments.handle({

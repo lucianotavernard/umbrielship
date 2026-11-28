@@ -12,13 +12,14 @@ import {
   Query,
 } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
+import { Can } from '@nestjs/authorization';
 import { z } from 'zod';
 
+import { CustomerPolicy } from '@/package/customer/customer.policy.js';
 import { AlreadyExistsDomainException } from '@/package/shared/lib/exception/already-exists-domain.exception.js';
 import { ConflictDomainException } from '@/package/shared/lib/exception/conflict-domain.exception.js';
 import { NotFoundDomainException } from '@/package/shared/lib/exception/not-found-domain.exception.js';
 import { ZodValidationPipe } from '@/package/shared/lib/http/zod-validation.pipe.js';
-import { Roles, WRITERS } from '@/package/shared/module/auth/roles.js';
 import type { UserPayload } from '@/package/shared/module/auth/user-payload.js';
 
 import { CreateCustomerUseCase } from './create-customer.use-case.js';
@@ -66,6 +67,7 @@ export class CustomerController {
     private getCustomerById: GetCustomerByIdUseCase,
   ) {}
 
+  @Can.Anyone()
   @Get()
   async get(
     @CurrentUser() user: UserPayload,
@@ -87,6 +89,7 @@ export class CustomerController {
     };
   }
 
+  @Can.Anyone()
   @Get(':id')
   async getById(
     @CurrentUser() user: UserPayload,
@@ -108,7 +111,7 @@ export class CustomerController {
     }
   }
 
-  @Roles(...WRITERS)
+  @Can(CustomerPolicy, 'write')
   @Post()
   async create(
     @CurrentUser() user: UserPayload,
@@ -136,7 +139,7 @@ export class CustomerController {
     }
   }
 
-  @Roles(...WRITERS)
+  @Can(CustomerPolicy, 'write')
   @Put(':id')
   async edit(
     @CurrentUser() user: UserPayload,
@@ -169,7 +172,7 @@ export class CustomerController {
     }
   }
 
-  @Roles(...WRITERS)
+  @Can(CustomerPolicy, 'write')
   @Delete(':id')
   @HttpCode(204)
   async delete(

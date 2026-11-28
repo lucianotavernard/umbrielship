@@ -16,6 +16,7 @@ import { GetProfileUseCase } from './auth/get-profile.use-case.js';
 import { JwtAuth } from './auth/jwt-auth.provider.js';
 import { ResolveSessionUseCase } from './auth/resolve-session.use-case.js';
 import { SwitchOrganizationUseCase } from './auth/switch-organization.use-case.js';
+import { IdentityPolicy } from './identity.policy.js';
 import { IOrganizationsRepository } from './organization/contracts/organization-repository.contract.js';
 import { PrismaOrganizationsRepository } from './organization/organization.repository.js';
 import { InvitationDelivery } from './invitation/contracts/invitation-delivery.contract.js';
@@ -38,7 +39,6 @@ import { CreateOrganizationUseCase } from './organization/create-organization.us
 import { DeleteOrganizationUseCase } from './organization/delete-organization.use-case.js';
 import { FetchOrganizationsUseCase } from './organization/fetch-organizations.use-case.js';
 import { GetOrganizationByIdUseCase } from './organization/get-organization-by-id.use-case.js';
-import { InternalAdministratorGuard } from './organization/internal-administrator.guard.js';
 import { OrganizationController } from './organization/organization.controller.js';
 import { CountOrganizationRolesUseCase } from './user/count-organization-roles.use-case.js';
 import { CreateUserUseCase } from './user/create-user.use-case.js';
@@ -79,7 +79,7 @@ import { PrismaUsersRepository } from './user/user.repository.js';
     GetProfileUseCase,
     ResolveSessionUseCase,
     SwitchOrganizationUseCase,
-    InternalAdministratorGuard,
+    IdentityPolicy,
     CreateOrganizationUseCase,
     DeleteOrganizationUseCase,
     FetchOrganizationsUseCase,

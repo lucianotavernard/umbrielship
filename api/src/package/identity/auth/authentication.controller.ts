@@ -9,6 +9,7 @@ import {
   UsePipes,
 } from '@nestjs/common';
 import { CurrentUser, Public } from '@nestjs/authentication';
+import { Can } from '@nestjs/authorization';
 import { z } from 'zod';
 
 import { NotFoundDomainException } from '@/package/shared/lib/exception/not-found-domain.exception.js';
@@ -64,6 +65,7 @@ export class AuthenticationController {
     }
   }
 
+  @Can.Anyone()
   @Get('/me')
   async getMe(@CurrentUser() currentUser: UserPayload) {
     try {
@@ -79,6 +81,7 @@ export class AuthenticationController {
     }
   }
 
+  @Can.Anyone()
   @Post('/organizations/switch')
   @HttpCode(204)
   async switch(

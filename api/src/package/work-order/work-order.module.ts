@@ -6,6 +6,7 @@ import { CustomerModule } from '../customer/customer.module.js';
 import { WorkforceModule } from '../workforce/workforce.module.js';
 import { CompleteInspectionUseCase } from './inspection/complete-inspection.use-case.js';
 import { WorkOrderFacade } from './work-order.facade.js';
+import { WorkOrderPolicy } from './work-order.policy.js';
 import { IInspectionsRepository } from './inspection/contracts/inspection-repository.contract.js';
 import { DiscardInspectionUseCase } from './inspection/discard-inspection.use-case.js';
 import { InspectionController } from './inspection/inspection.controller.js';
@@ -60,6 +61,7 @@ import { PrismaWorkOrderServicesRepository } from './work-order-service/work-ord
   ],
   providers: [
     WorkOrderFacade,
+    WorkOrderPolicy,
     CreateWorkOrderUseCase,
     FetchWorkOrdersUseCase,
     GetWorkOrderByIdUseCase,

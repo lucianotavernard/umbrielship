@@ -6,18 +6,18 @@ import {
   NotFoundException,
   Param,
   Post,
-  UseGuards,
   UsePipes,
 } from '@nestjs/common';
 import { Public } from '@nestjs/authentication';
+import { Can } from '@nestjs/authorization';
 import { z } from 'zod';
 
+import { IdentityPolicy } from '@/package/identity/identity.policy.js';
 import { ConflictDomainException } from '@/package/shared/lib/exception/conflict-domain.exception.js';
 import { NotFoundDomainException } from '@/package/shared/lib/exception/not-found-domain.exception.js';
 import { ZodValidationPipe } from '@/package/shared/lib/http/zod-validation.pipe.js';
 import { ROLES } from '@/package/shared/module/auth/user-payload.js';
 
-import { InternalAdministratorGuard } from '../organization/internal-administrator.guard.js';
 import { AcceptInvitationUseCase } from './accept-invitation.use-case.js';
 import { ResendInvitationUseCase } from './resend-invitation.use-case.js';
 import { SendInvitationUseCase } from './send-invitation.use-case.js';
@@ -45,7 +45,7 @@ export class InvitationController {
   ) {}
 
   @Post()
-  @UseGuards(InternalAdministratorGuard)
+  @Can(IdentityPolicy, 'administerPlatform')
   @UsePipes(new ZodValidationPipe(sendInvitationBodySchema))
   async create(@Body() body: SendInvitationBodySchema) {
     try {
@@ -73,7 +73,7 @@ export class InvitationController {
 
   @Post(':id/resend')
   @HttpCode(200)
-  @UseGuards(InternalAdministratorGuard)
+  @Can(IdentityPolicy, 'administerPlatform')
   async resend(@Param('id') id: string) {
     try {
       const { invitation } = await this.resendInvitation.handle({

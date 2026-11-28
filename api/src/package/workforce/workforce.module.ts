@@ -22,6 +22,7 @@ import { TeamController } from './team/team.controller.js';
 import { PrismaTeamsRepository } from './team/team.repository.js';
 import { UpdateTeamUseCase } from './team/update-team.use-case.js';
 import { WorkforceFacade } from './workforce.facade.js';
+import { WorkforcePolicy } from './workforce.policy.js';
 
 // Imports no other context (Landing door 3).
 @Module({
@@ -39,6 +40,7 @@ import { WorkforceFacade } from './workforce.facade.js';
     UpdateTeamUseCase,
     FetchAssignmentsUseCase,
     WorkforceFacade,
+    WorkforcePolicy,
     { provide: IStaffRepository, useClass: PrismaStaffRepository },
     { provide: ITeamsRepository, useClass: PrismaTeamsRepository },
     { provide: IAssignmentsRepository, useClass: PrismaAssignmentsRepository },

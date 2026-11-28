@@ -2,16 +2,21 @@ import type { INestApplication, Provider, Type } from '@nestjs/common';
 import { TokenService } from '@nestjs/authentication';
 import { Test } from '@nestjs/testing';
 
+import { CustomerPolicy } from '@/package/customer/customer.policy.js';
 import { JwtAuth } from '@/package/identity/auth/jwt-auth.provider.js';
 import { ResolveSessionUseCase } from '@/package/identity/auth/resolve-session.use-case.js';
+import { IdentityPolicy } from '@/package/identity/identity.policy.js';
 import { AuthModule } from '@/package/shared/module/auth/auth.module.js';
 import type { UserPayload } from '@/package/shared/module/auth/user-payload.js';
 import { ConfigModule } from '@/package/shared/module/config/config.module.js';
+import { WorkOrderPolicy } from '@/package/work-order/work-order.policy.js';
+import { WorkforcePolicy } from '@/package/workforce/workforce.policy.js';
 
 // 32 bytes, the least @nestjs/authentication accepts for HS256.
 export const HTTP_JWT_SECRET = 'http-spec-secret-of-32-bytes-min';
 
-// Boots controllers behind the real AuthenticationModule guard and RolesGuard, with no database.
+// Boots controllers behind the real AuthenticationGuard and AuthorizationGuard and the four context
+// policies, with no database.
 // With `users`, the session resolves from that map by the token's `sub`, and `sign` returns a
 // token issued for each of its keys; without it, the spec provides ResolveSessionUseCase itself.
 // Every use case is a provider the spec passes. `env` overrides the test environment.
@@ -49,6 +54,10 @@ export async function bootHttp({
     controllers,
     providers: [
       JwtAuth,
+      CustomerPolicy,
+      WorkOrderPolicy,
+      WorkforcePolicy,
+      IdentityPolicy,
       ...(users
         ? [
             {

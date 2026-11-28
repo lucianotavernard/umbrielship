@@ -9,11 +9,12 @@ import {
   Param,
   Post,
   Query,
-  UseGuards,
   UsePipes,
 } from '@nestjs/common';
+import { Can } from '@nestjs/authorization';
 import { z } from 'zod';
 
+import { IdentityPolicy } from '@/package/identity/identity.policy.js';
 import { AlreadyExistsDomainException } from '@/package/shared/lib/exception/already-exists-domain.exception.js';
 import { ConflictDomainException } from '@/package/shared/lib/exception/conflict-domain.exception.js';
 import { NotFoundDomainException } from '@/package/shared/lib/exception/not-found-domain.exception.js';
@@ -28,7 +29,6 @@ import { FetchOrganizationsUseCase } from './fetch-organizations.use-case.js';
 import { CreateOrganizationUseCase } from './create-organization.use-case.js';
 import { DeleteOrganizationUseCase } from './delete-organization.use-case.js';
 import { GetOrganizationByIdUseCase } from './get-organization-by-id.use-case.js';
-import { InternalAdministratorGuard } from './internal-administrator.guard.js';
 
 const createOrganizationBodySchema = z.object({
   name: z.string().trim().min(1).max(80),
@@ -48,7 +48,7 @@ type FetchOrganizationsQuerySchema = z.infer<
   typeof fetchOrganizationsQuerySchema
 >;
 
-@UseGuards(InternalAdministratorGuard)
+@Can(IdentityPolicy, 'administerPlatform')
 @Controller('/organizations')
 export class OrganizationController {
   constructor(

@@ -9,11 +9,23 @@ import {
   AuthenticationModule,
   Public,
 } from '@nestjs/authentication';
+import {
+  AuthorizationGuard,
+  AuthorizationModule,
+  Can,
+} from '@nestjs/authorization';
 import { describe, expect, it } from 'vitest';
 
 import { AppModule } from '@/app.module.js';
+import { CustomerModule } from '@/package/customer/customer.module.js';
+import { CustomerPolicy } from '@/package/customer/customer.policy.js';
+import { IdentityModule } from '@/package/identity/identity.module.js';
+import { IdentityPolicy } from '@/package/identity/identity.policy.js';
 import { AuthModule } from '@/package/shared/module/auth/auth.module.js';
-import { RolesGuard } from '@/package/shared/module/auth/roles.guard.js';
+import { WorkOrderModule } from '@/package/work-order/work-order.module.js';
+import { WorkOrderPolicy } from '@/package/work-order/work-order.policy.js';
+import { WorkforceModule } from '@/package/workforce/workforce.module.js';
+import { WorkforcePolicy } from '@/package/workforce/workforce.policy.js';
 
 const srcRoot = join(import.meta.dirname, '..', 'src');
 
@@ -31,6 +43,47 @@ class OptionalProbe {
   @Authenticate({ optional: true })
   handler() {}
 }
+
+// What @Can() and @Can.Anyone() wrote on a controller class or handler. The keys are the package's
+// internal CAN_METADATA and CAN_ANYONE_METADATA (0.1.4), so the probes below prove they still are.
+type Requirement = { policy: { name: string }; ability: string };
+const requirementsOf = (target: object) =>
+  (Reflect.getMetadata('authorization:can', target) ?? []) as Requirement[];
+const isOpenToAnyone = (target: object) =>
+  Reflect.getMetadata('authorization:can-anyone', target) === true;
+
+class CanProbe {
+  @Can(CustomerPolicy, 'write')
+  write() {}
+
+  @Can.Anyone()
+  read() {}
+}
+
+// Every handler of every controller under src/package, with its class.
+const handlersOf = async () => {
+  const found: { controller: Function; name: string; handler: object }[] = [];
+  for (const file of files.filter((path) => path.endsWith('.controller.ts'))) {
+    const exported = (await import(file)) as Record<string, unknown>;
+    for (const controller of Object.values(exported)) {
+      if (
+        typeof controller !== 'function' ||
+        Reflect.getMetadata('path', controller) === undefined
+      ) {
+        continue;
+      }
+      for (const name of Object.getOwnPropertyNames(controller.prototype)) {
+        if (name === 'constructor') continue;
+        found.push({
+          controller,
+          name: `${controller.name}.${name}`,
+          handler: controller.prototype[name] as object,
+        });
+      }
+    }
+  }
+  return found;
+};
 
 const isGuard = (provider: Provider) =>
   typeof provider === 'object' &&
@@ -345,8 +398,8 @@ describe('acme layout', () => {
     }
   });
 
-  it('authentication C8 registers the authentication guard before RolesGuard in the one AuthModule that AppModule and test/http.ts import', () => {
-    // The package registers no global guard of its own, so AuthModule's providers fix the order.
+  it('authentication C8 registers the authentication guard before AuthorizationGuard in the one AuthModule that AppModule and test/http.ts import', () => {
+    // Neither package registers a global guard of its own, so AuthModule's providers fix the order.
     const [authentication] = Reflect.getMetadata(
       'imports',
       AuthModule,
@@ -359,7 +412,7 @@ describe('acme layout', () => {
     ).filter(isGuard);
     expect(ordered).toEqual([
       { provide: APP_GUARD, useExisting: AuthenticationGuard },
-      { provide: APP_GUARD, useClass: RolesGuard },
+      { provide: APP_GUARD, useExisting: AuthorizationGuard },
     ]);
 
     expect(Reflect.getMetadata('imports', AppModule)).toContain(AuthModule);
@@ -367,9 +420,10 @@ describe('acme layout', () => {
       'imports: [ConfigModule, AuthModule]',
     );
 
-    // No other module registers a global guard that could run before authentication.
-    const guards = sources(srcRoot).filter((file) =>
-      read(file).includes('APP_GUARD'),
+    // No other module registers a global guard that could run before authentication. A spec may
+    // build one to prove the order (authorization C17).
+    const guards = sources(srcRoot).filter(
+      (file) => !file.endsWith('.spec.ts') && read(file).includes('APP_GUARD'),
     );
     expect(guards.map(rel)).toEqual([
       'package/shared/module/auth/auth.module.ts',
@@ -465,75 +519,296 @@ describe('acme layout', () => {
     expect(decorated).toBeGreaterThanOrEqual(13);
   });
 
-  it('template C12 every POST, PUT and DELETE handler under customer and work-order declares its Roles', () => {
-    // An administrator writes InspectionTemplates and InspectionAssignments, an inspector writes
-    // Inspections, and the rest are written by administrator or operator.
-    const rolesOf = (file: string) =>
-      /work-order\/inspection\//.test(rel(file))
-        ? "@Roles('inspector')"
-        : /work-order\/inspection-(template|assignment)\//.test(rel(file))
-          ? "@Roles('administrator')"
-          : '@Roles(...WRITERS)';
-    const writers: string[] = [];
+  it('authorization C16 keeps every Role check out of the controllers', () => {
+    const controllers = files.filter((path) => path.endsWith('.controller.ts'));
+    expect(controllers.length).toBeGreaterThanOrEqual(15);
 
-    for (const file of files.filter(
-      (path) =>
-        path.endsWith('.controller.ts') &&
-        /package\/(customer|work-order)\//.test(path),
-    )) {
-      const roles = rolesOf(file);
-
-      // Each chunk ends with the decorators of the next handler.
-      for (const chunk of read(file).split('\n  async ').slice(0, -1)) {
-        const decorators = chunk.split('\n  }\n').pop()!;
-        const method = decorators.match(/@(Post|Put|Delete)\(/);
-        if (!method) continue;
-
-        writers.push(`${rel(file)} ${method[1]} ${roles}`);
-        expect(decorators, `${rel(file)} ${method[1]}`).toContain(roles);
+    for (const file of controllers) {
+      const code = read(file);
+      const sessions = [...code.matchAll(/@CurrentUser\(\)\s+(\w+)/g)].map(
+        ([, name]) => name,
+      );
+      for (const name of new Set(sessions)) {
+        expect(code, `${rel(file)} ${name}`).not.toMatch(
+          new RegExp(`\\b${name}\\.(role|internal)\\b`),
+        );
+      }
+      for (const name of [
+        'ForbiddenException',
+        'UseGuards',
+        'AuthorizationService',
+      ]) {
+        expect(code, `${rel(file)} ${name}`).not.toContain(name);
       }
     }
-
-    expect(
-      writers.filter((line) => line.endsWith('(...WRITERS)')),
-    ).toHaveLength(14);
-    expect(
-      writers.filter((line) => line.endsWith("('administrator')")),
-    ).toHaveLength(5);
-    expect(
-      writers.filter((line) => line.endsWith("('inspector')")),
-    ).toHaveLength(2);
   });
 
-  it('workforce C8 every write handler of workforce declares the administrator role', () => {
-    const writers: string[] = [];
+  it('authorization C17 pins @nestjs/authorization 0.1.4 and registers AuthenticationGuard then AuthorizationGuard in AuthModule only', () => {
+    const manifest = JSON.parse(read(join(srcRoot, '..', 'package.json'))) as {
+      dependencies: Record<string, string>;
+    };
+    expect(manifest.dependencies['@nestjs/authorization']).toBe('0.1.4');
 
-    for (const file of files.filter(
-      (path) =>
-        path.endsWith('.controller.ts') && path.includes('/package/workforce/'),
-    )) {
-      for (const chunk of read(file).split('\n  async ').slice(0, -1)) {
-        const decorators = chunk.split('\n  }\n').pop()!;
-        const method = decorators.match(/@(Post|Put|Delete)\(/);
-        if (!method) continue;
+    const imports = Reflect.getMetadata(
+      'imports',
+      AuthModule,
+    ) as DynamicModule[];
+    expect(imports.map((module) => module.module)).toEqual([
+      AuthenticationModule,
+      AuthorizationModule,
+    ]);
+    // globalGuard: false - the package's own APP_GUARD would follow module scan order.
+    expect((imports[1].providers ?? []).some(isGuard)).toBe(false);
 
-        writers.push(`${rel(file)} ${method[1]}`);
-        expect(decorators, `${rel(file)} ${method[1]}`).toContain(
-          "@Roles('administrator')",
+    expect(
+      (Reflect.getMetadata('providers', AuthModule) as Provider[]).filter(
+        isGuard,
+      ),
+    ).toEqual([
+      { provide: APP_GUARD, useExisting: AuthenticationGuard },
+      { provide: APP_GUARD, useExisting: AuthorizationGuard },
+    ]);
+
+    // The application's source, not a spec that builds a swapped module to prove the order.
+    expect(
+      sources(srcRoot)
+        .filter(
+          (file) =>
+            !file.endsWith('.spec.ts') && read(file).includes('APP_GUARD'),
+        )
+        .map(rel),
+    ).toEqual(['package/shared/module/auth/auth.module.ts']);
+  });
+
+  it('authorization C18 declares a check on each of the 59 handlers, 19 open to any Role and 2 Public', async () => {
+    // The metadata readers above read what the decorators write.
+    const probe = (name: 'write' | 'read') =>
+      Object.getOwnPropertyDescriptor(CanProbe.prototype, name)
+        ?.value as object;
+    expect(requirementsOf(probe('write'))).toEqual([
+      { policy: CustomerPolicy, ability: 'write' },
+    ]);
+    expect(isOpenToAnyone(probe('read'))).toBe(true);
+    expect(isOpenToAnyone(probe('write'))).toBe(false);
+
+    const checked: string[] = [];
+    const anyone: string[] = [];
+    const open: string[] = [];
+    const handlers = await handlersOf();
+
+    for (const { controller, name, handler } of handlers) {
+      expect(isOpenToAnyone(controller), controller.name).toBe(false);
+
+      const kinds = [
+        requirementsOf(controller).length + requirementsOf(handler).length > 0,
+        isOpenToAnyone(handler),
+        routeOf(handler)?.public === true,
+      ];
+      expect(
+        kinds.filter(Boolean),
+        `${name} declares exactly one of @Can(), @Can.Anyone(), @Public()`,
+      ).toHaveLength(1);
+
+      if (kinds[0]) checked.push(name);
+      if (kinds[1]) anyone.push(name);
+      if (kinds[2]) open.push(name);
+    }
+
+    expect(handlers).toHaveLength(59);
+    expect(checked).toHaveLength(38);
+    expect(anyone.sort((a, b) => a.localeCompare(b))).toEqual(
+      [
+        'AssignmentController.get',
+        'AuthenticationController.getMe',
+        'AuthenticationController.switch',
+        'CustomerController.get',
+        'CustomerController.getById',
+        'InspectionAssignmentController.get',
+        'InspectionAssignmentController.getAll',
+        'InspectionTemplateController.get',
+        'InspectionTemplateController.getById',
+        'StaffController.get',
+        'StaffController.getById',
+        'TeamController.get',
+        'VesselController.get',
+        'VesselController.getById',
+        'WorkOrderController.get',
+        'WorkOrderController.getById',
+        'WorkOrderServiceController.get',
+        'WorkOrderServiceController.getById',
+        'WorkOrderServiceImageController.get',
+      ].sort((a, b) => a.localeCompare(b)),
+    );
+    expect(open.sort((a, b) => a.localeCompare(b))).toEqual([
+      'AuthenticationController.create',
+      'InvitationController.accept',
+    ]);
+  });
+
+  it('authorization C19 registers one policy per context in its module, unexported, and in test/http.ts', () => {
+    const policies = [
+      [CustomerPolicy, CustomerModule, 'customer/customer.policy.ts'],
+      [WorkOrderPolicy, WorkOrderModule, 'work-order/work-order.policy.ts'],
+      [WorkforcePolicy, WorkforceModule, 'workforce/workforce.policy.ts'],
+      [IdentityPolicy, IdentityModule, 'identity/identity.policy.ts'],
+    ] as const;
+    const modules = [
+      CustomerModule,
+      WorkOrderModule,
+      WorkforceModule,
+      IdentityModule,
+    ];
+
+    for (const [policy, owner, file] of policies) {
+      expect(
+        Reflect.getMetadata('authorization:policy', policy),
+        policy.name,
+      ).toBeTruthy();
+      expect(read(join(packageRoot, file))).toContain(
+        `export class ${policy.name}`,
+      );
+      for (const module of modules) {
+        const providers = (Reflect.getMetadata('providers', module) ??
+          []) as unknown[];
+        const exported = (Reflect.getMetadata('exports', module) ??
+          []) as unknown[];
+        expect(
+          providers.includes(policy),
+          `${module.name} ${policy.name}`,
+        ).toBe(module === owner);
+        expect(exported, `${module.name} exports ${policy.name}`).not.toContain(
+          policy,
         );
       }
     }
 
-    expect(writers.sort()).toEqual(
-      [
-        'package/workforce/staff/staff.controller.ts Post',
-        'package/workforce/staff/staff.controller.ts Put',
-        'package/workforce/staff/staff.controller.ts Delete',
-        'package/workforce/team/team.controller.ts Post',
-        'package/workforce/team/team.controller.ts Put',
-        'package/workforce/team/team.controller.ts Delete',
-      ].sort(),
+    expect(read(join(srcRoot, '..', 'test', 'http.ts'))).toMatch(
+      /providers: \[\s*JwtAuth,\s*CustomerPolicy,\s*WorkOrderPolicy,\s*WorkforcePolicy,\s*IdentityPolicy,/,
     );
+  });
+
+  it('authorization C21 has no RolesGuard, Roles, WRITERS, ROLES_KEY or InternalAdministratorGuard', () => {
+    for (const gone of [
+      'shared/module/auth/roles.guard.ts',
+      'shared/module/auth/roles.ts',
+      'identity/organization/internal-administrator.guard.ts',
+    ]) {
+      expect(existsSync(join(packageRoot, gone)), gone).toBe(false);
+    }
+
+    // This file and docs.spec.ts name them to look for them.
+    const self = [
+      join(srcRoot, '..', 'test', 'layout.spec.ts'),
+      join(srcRoot, '..', 'test', 'docs.spec.ts'),
+    ];
+    const scanned = [
+      ...walk(srcRoot),
+      ...walk(join(srcRoot, '..', 'test')),
+    ].filter(
+      (path) =>
+        /\.(ts|sh)$/.test(path) &&
+        statSync(path).isFile() &&
+        !self.includes(path),
+    );
+    expect(scanned.length).toBeGreaterThan(100);
+
+    for (const file of scanned) {
+      for (const name of [
+        'RolesGuard',
+        '@Roles(',
+        'WRITERS',
+        'ROLES_KEY',
+        'InternalAdministratorGuard',
+      ]) {
+        expect(read(file), `${rel(file)} ${name}`).not.toContain(name);
+      }
+    }
+  });
+
+  it('authorization C22 keeps @nestjs/authorization out of use cases and entities', () => {
+    const domain = files.filter(
+      (path) => path.endsWith('.use-case.ts') || path.endsWith('.entity.ts'),
+    );
+    expect(domain.length).toBeGreaterThan(50);
+    for (const file of domain) {
+      expect(read(file), rel(file)).not.toContain('@nestjs/authorization');
+    }
+  });
+
+  it("authorization C23 declares each write handler's policy ability", async () => {
+    const declared: Record<string, string[]> = {};
+    for (const { controller, name, handler } of await handlersOf()) {
+      const requirements = [
+        ...requirementsOf(controller),
+        ...requirementsOf(handler),
+      ];
+      if (requirements.length === 0) continue;
+      declared[name] = requirements.map(
+        ({ policy, ability }) => `${policy.name}.${ability}`,
+      );
+    }
+
+    const customer = ['CustomerPolicy.write'];
+    const workOrder = ['WorkOrderPolicy.write'];
+    const responsavel = [
+      'WorkOrderPolicy.write',
+      'WorkOrderPolicy.nameResponsavel',
+    ];
+    const inspections = ['WorkOrderPolicy.manageInspections'];
+    const inspect = ['WorkOrderPolicy.inspect'];
+    const workforce = ['WorkforcePolicy.write'];
+    const platform = ['IdentityPolicy.administerPlatform'];
+
+    expect(declared).toEqual({
+      'CustomerController.create': customer,
+      'CustomerController.edit': customer,
+      'CustomerController.delete': customer,
+      'VesselController.create': customer,
+      'VesselController.edit': customer,
+      'VesselController.delete': customer,
+      'WorkOrderController.create': responsavel,
+      'WorkOrderController.edit': responsavel,
+      'WorkOrderController.delete': workOrder,
+      'WorkOrderServiceController.create': responsavel,
+      'WorkOrderServiceController.edit': workOrder,
+      'WorkOrderServiceController.delete': workOrder,
+      'WorkOrderServiceImageController.upload': workOrder,
+      'WorkOrderServiceImageController.delete': workOrder,
+      'InspectionTemplateController.create': inspections,
+      'InspectionTemplateController.edit': inspections,
+      'InspectionTemplateController.delete': inspections,
+      'InspectionAssignmentController.create': inspections,
+      'InspectionAssignmentController.delete': inspections,
+      'InspectionController.create': inspect,
+      'InspectionController.discard': inspect,
+      'StaffController.create': workforce,
+      'StaffController.update': workforce,
+      'StaffController.delete': workforce,
+      'TeamController.create': workforce,
+      'TeamController.update': workforce,
+      'TeamController.delete': workforce,
+      'OrganizationController.get': platform,
+      'OrganizationController.create': platform,
+      'OrganizationController.getById': platform,
+      'OrganizationController.delete': platform,
+      'OrganizationController.getUsers': platform,
+      'OrganizationController.getRoles': platform,
+      'OrganizationController.getInvitations': platform,
+      'UserController.get': platform,
+      'UserController.create': platform,
+      'InvitationController.create': platform,
+      'InvitationController.resend': platform,
+    });
+
+    const count = (ability: string) =>
+      Object.values(declared).filter((list) => list.includes(ability)).length;
+    expect(count('CustomerPolicy.write')).toBe(6);
+    expect(count('WorkOrderPolicy.write')).toBe(8);
+    expect(count('WorkOrderPolicy.manageInspections')).toBe(5);
+    expect(count('WorkOrderPolicy.inspect')).toBe(2);
+    expect(count('WorkOrderPolicy.nameResponsavel')).toBe(3);
+    expect(count('WorkforcePolicy.write')).toBe(6);
+    expect(count('IdentityPolicy.administerPlatform')).toBe(11);
   });
 
   it('organization-list C11 lets identity read other contexts only through their modules and facades', () => {
