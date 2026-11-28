@@ -539,6 +539,36 @@ describe('POST /work-orders', () => {
     ).toEqual([`${assigned.body.workOrder.id}/null/${TEAM}`]);
   });
 
+  it('authorization C26 answers 403 before validation to a non-administrator naming a Responsável in an invalid work order body', async () => {
+    const invalid = workOrderBody([
+      { name: 'Pintura', description: 'Casco', teamId: 'not-a-uuid' },
+    ]);
+
+    const refused = await create(invalid, 'operator');
+    expect(refused.status).toBe(403);
+    expect(refused.body).toEqual({ statusCode: 403, message: 'Forbidden' });
+    expect(createSpy).not.toHaveBeenCalled();
+    expect(workOrders.items).toHaveLength(0);
+    // The same body reaches validation for an administrator.
+    expect((await create(invalid, 'administrator')).status).toBe(400);
+    expect(workOrders.items).toHaveLength(0);
+
+    workOrders.items.push(
+      makeWorkOrder(
+        { organizationId: ORGANIZATION, vesselId: VESSEL, status: 'PENDING' },
+        'wo1',
+      ),
+    );
+    const edited = await edit('wo1', { services: null }, 'operator');
+    expect(edited.status).toBe(403);
+    expect(edited.body).toEqual({ statusCode: 403, message: 'Forbidden' });
+    expect(workOrders.items[0].status).toBe('PENDING');
+    expect(
+      (await edit('wo1', { services: null }, 'administrator')).status,
+    ).toBe(400);
+    expect(workforce.assignments.items).toHaveLength(0);
+  });
+
   it('authorization C15 answers 400, never 500, when a work order body cannot be read by the guard', async () => {
     for (const body of [
       { ...workOrderBody(), services: 'x' },

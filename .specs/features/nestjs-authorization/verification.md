@@ -1,0 +1,57 @@
+# Authorization on @nestjs/authorization verification
+
+**Verdict**: FAIL
+**Proofs**: `proofs.md` at 4ca4af1
+**Verifier**: independent sub-agent (author != verifier)
+
+## Checks
+
+| Check | Test | Holds |
+| --- | --- | --- |
+| C1 | `authorization.http.spec.ts` `authorization C1 answers 403 Forbidden to an inspector on each of the 14 write handlers and calls no use case` | yes - table of 14 asserted by length; exact 403, exact body `{statusCode:403,message:'Forbidden'}`, use-case call count unchanged per call |
+| C2 | `authorization.http.spec.ts` `authorization C2 lets an administrator and an operator through each of the 14 write handlers` | yes - per handler and Role, status not 401/403 and exactly one use-case call |
+| C3 | `authorization.http.spec.ts` `authorization C3 answers 403 to an inspector before validation and writes no uploaded file` | yes - invalid email gets exact 403 body with no call; upload gets 403 and `uploads/work-order-service-images` (the multer destination, `process.cwd()/uploads/...`) is unchanged |
+| C4 | `authorization.http.spec.ts` `authorization C4 answers 403 to an operator and an inspector on the 5 InspectionTemplate and InspectionAssignment writes and lets an administrator through` | yes - the 5 routes pinned by label, `{}` body (400 if validation ran first), administrator reaches the use case |
+| C5 | `authorization.http.spec.ts` `authorization C5 answers 403 to an administrator and an operator on the 2 Inspection writes and lets an inspector through` | yes - internal and external administrator and operator denied, inspector reaches the use case |
+| C6 | `authorization.http.spec.ts` `authorization C6 answers 403 to an operator and an inspector on the 6 Staff and Team writes and lets an administrator through` | yes |
+| C7 | `authorization.http.spec.ts` `authorization C7 lets every Role through each of the 19 read handlers` | yes - the 19 labels compared exactly to the plan's list, each Role reaches the use case |
+| C8 | `authorization.http.spec.ts` `authorization C8 answers 403 on the 11 internal administration handlers to all but an internal administrator` | yes - external administrator, internal operator, internal inspector denied with no call; internal administrator reaches the use case |
+| C9 | `authorization.http.spec.ts` `authorization C9 answers 401 without a token on every handler that is not Public and writes no uploaded file` | yes - 57 handlers asserted by length, exact 401 each, zero calls, upload folder unchanged |
+| C10 | `authorization.http.spec.ts` `authorization C10 runs the 2 Public handlers without a token` | yes - `POST /sessions` 201 with the token body; `POST /invitations/accept` reaches its use case |
+| C11 | `authorization-tenancy.http.spec.ts` `authorization C11 answers 404, not 403, to an administrator for another Organization's Customer, WorkOrder and Staff` | yes - real use cases on in-memory repositories; exact 404/404/404 for B and 200/200/204 for A |
+| C12 | `work-order.http.spec.ts` `authorization C12 answers 403 Forbidden to a non-administrator naming a Responsável on POST /work-orders and stores nothing` | yes - exact 403 body, use case not called, no WorkOrder and no Assignment; operator without one 201; administrator with `teamId` 201 and the one Assignment asserted exactly (see finding 2: valid bodies only) |
+| C13 | `work-order.http.spec.ts` `authorization C13 answers 403 to a non-administrator sending services on PUT /work-orders/:id and changes nothing` | yes - `[{ id, teamId }]` and `[]` each 403 with exact body, status and Assignments unchanged; without `services` 200; administrator 200 with the Team stored |
+| C14 | `work-order-service.http.spec.ts` `authorization C14 answers 403 Forbidden to a non-administrator naming a Responsável on POST services and stores nothing` | yes - exact 403 body, no service and no Assignment; operator `{}` 201; administrator `teamId` 201 with the Assignment asserted exactly (see finding 2: valid bodies only) |
+| C15 | `work-order.http.spec.ts` `authorization C15 answers 400, never 500, when a work order body cannot be read by the guard` | yes - `services: "x"`, `services: [null]`, array body on POST and array body on PUT each exactly 400 |
+| C15 | `work-order-service.http.spec.ts` `authorization C15 answers 400, never 500, when a service body cannot be read by the guard` | yes - array body and `staffId: ""` each exactly 400, nothing stored |
+| C16 | `layout.spec.ts` `authorization C16 keeps every Role check out of the controllers` | partly - `ForbiddenException`, `UseGuards`, `AuthorizationService` are checked in every controller, but a `.role`/`.internal` read is only looked for on the name bound by `@CurrentUser()`; the 3 controllers without it are not checked (finding 1) |
+| C17 | `layout.spec.ts` `authorization C17 pins @nestjs/authorization 0.1.4 and registers AuthenticationGuard then AuthorizationGuard in AuthModule only` | yes - exact `"0.1.4"`; imports exactly `[AuthenticationModule, AuthorizationModule]`; the package's dynamic module carries no `APP_GUARD` (it adds one unless `globalGuard: false`, `authorization.module-definition.js:18`); `APP_GUARD` list exact; only `auth.module.ts` names `APP_GUARD` |
+| C17 | `authorization.http.spec.ts` `authorization C17 refuses to start when AuthenticationGuard is registered after AuthorizationGuard` | yes - `init()` rejects with `AuthorizationGuard runs before AuthenticationGuard` |
+| C18 | `layout.spec.ts` `authorization C18 declares a check on each of the 59 handlers, 19 open to any Role and 2 Public` | yes - metadata keys proven by probes; 59 handlers, each exactly one of `@Can()` (class or method) / `@Can.Anyone()` / `@Public()`, no class `@Can.Anyone()`, 38 / 19 (exact list) / 2 (exact list) |
+| C18 | `authorization.http.spec.ts` `authorization C18 boots the 59 handlers without logging one that declares no check and denies a handler that declares none` | yes - the package logs one line listing every undeclared handler (`policy-registry.service.js`), and the test pins it to exactly `ProbeController.undeclared: it declares`, so any undeclared real handler fails it; probe answers exact 403 body |
+| C18 | `bash api/test/smoke/boot-smoke.sh` (`prod: no handler denied for declaring no check`, `prod: authorization module loaded`) | yes - `grep -c 'denies every call to'` must be 0 on the `start:prod` log, and the module-loaded line proves the log is written |
+| C19 | `layout.spec.ts` `authorization C19 registers one policy per context in its module, unexported, and in test/http.ts` | yes - `@Policy()` metadata, file and class name, provider of its own module only, exported by none, `test/http.ts` registers the four |
+| C20 | `customer.policy.spec.ts` `authorization C20 CustomerPolicy write allows an administrator and an operator only` | yes - `toBe(true)` / `toBe(false)` per Role, internal and not, and `null` |
+| C20 | `work-order.policy.spec.ts` `authorization C20 WorkOrderPolicy abilities allow only their Roles` | yes - the exact list of Roles answering literal `true` for each of the 4 abilities (both values of `names`), `null` false for each |
+| C20 | `workforce.policy.spec.ts` `authorization C20 WorkforcePolicy write allows an administrator only` | yes |
+| C20 | `identity.policy.spec.ts` `authorization C20 IdentityPolicy administerPlatform allows an internal administrator only` | yes - exact allowed list `['administrator internal=true']` over the 6 users, `null` false |
+| C21 | `layout.spec.ts` `authorization C21 has no RolesGuard, Roles, WRITERS, ROLES_KEY or InternalAdministratorGuard` | yes - the 3 files absent; every `.ts`/`.sh` under `api/src` and `api/test` (more than 100) free of the 5 names, except the 2 specs that search for them |
+| C22 | `layout.spec.ts` `authorization C22 keeps @nestjs/authorization out of use cases and entities` | yes |
+| C23 | `layout.spec.ts` `authorization C23 declares each write handler's policy ability` | yes - the whole handler-to-ability map compared with `toEqual`, plus the 7 counts |
+| C23 | `layout.spec.ts` `authentication C8 registers the authentication guard before AuthorizationGuard in the one AuthModule that AppModule and test/http.ts import` | yes - exact ordered `APP_GUARD` list |
+| C24 | `docs.spec.ts` `authorization C24 AGENTS.md, the modular-architecture skill and ROADMAP.md name @nestjs/authorization and its policies` | yes - the 4 names present and the 3 old names absent (case-insensitive) in each document, the old names absent from all of `ROADMAP.md` |
+| C25 | `cd api && npm run test` | yes - 108 files, 453 tests, exit 0 in `proofs.md` |
+| C25 | `bash api/test/smoke/api-smoke.sh` | yes - anonymous `POST /customers` 401 (line 82), operator assignee 403 (line 219), external administrator on `GET /organizations` 403 (line 237), internal administrator 200 (line 238) |
+| C25 | `bash api/test/smoke/boot-smoke.sh` | yes |
+
+## Findings
+
+| Finding | Evidence | Fix | Closed |
+| --- | --- | --- | --- |
+| 1. C16 does not check a Role read in a controller that has no `@CurrentUser()`: `OrganizationController`, `UserController` and `InvitationController` (the internal administration routes) could read `req.user.role` through `@Req()`, or any controller could destructure `@CurrentUser() { role }`, and C16 stays green | `api/test/layout.spec.ts:528-535` looks for `<name>.role` and `<name>.internal` only for the names `@CurrentUser()` binds; the 3 identity controllers have 0 `CurrentUser` | in every `*.controller.ts`, also assert no `.role` and no `.internal` member read (no controller has one today) and no `@Req(` or `@Request(` | |
+| 2. The rule AD-127 adds - a non-administrator whose body names a Responsável gets 403 before validation, where it got 400 - has no check: C12, C13 and C14 send valid bodies, and C15's bodies name nobody. A resolver that ignored an invalid id (e.g. counted only uuids) would turn these back into 400 with every proof green. It holds at `HEAD` on my examples | plan.md:89, 104-106 ("now before validation"); `work-order.http.spec.ts:510-540`, `:623-657`; `work-order-service.http.spec.ts:137-155` | add to C12 an operator `POST /work-orders` with `services: [{ teamId: "not-a-uuid" }]` -> 403 and nothing stored, to C14 an operator `POST .../services` with only `{ staffId }` (no name or period) -> 403, and to C13 an operator `PUT` with `services: null` -> 403 (administrator -> 400) | |
+
+Own examples, run at `HEAD` as a throwaway spec and deleted, all as the plan says:
+
+- Who names a Responsável (AC 12-15): operator with the second of 2 services naming a Team and an empty `name` -> 403, exact body, use case not called; operator `teamId: "not-a-uuid"` -> 403; operator `POST .../services` with only `staffId` -> 403, nothing stored; inspector naming a Staff -> 403; operator `staffId: null` -> 400; `PUT` with `services: null` -> operator 403, administrator 400; operator urlencoded `services[0][staffId]=<uuid>` -> 403; 50 services with only the last naming a Team -> 403; administrator with both ids -> 400; operator with 51 services and no Responsável -> 400, not 403.
+- 404 for another Organization, 403 only for a Role (AC 11, the other Roles): operator of A on B's Customer -> 404 and on A's -> 200; operator of A on `DELETE /staff/<B>` -> 403 (Role first) with the Staff kept; inspector of A on `GET /work-orders/<B>` -> 404 and A's -> 200; inspector of A on `PUT /customers/<B>` -> 403; internal administrator with A active on B's Customer and Staff -> 404.

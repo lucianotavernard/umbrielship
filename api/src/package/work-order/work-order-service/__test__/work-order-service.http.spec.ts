@@ -154,6 +154,24 @@ describe('POST /work-orders/:workOrderId/services', () => {
     ).toEqual([`${assigned.body.service.id}/null/${TEAM}`]);
   });
 
+  it('authorization C26 answers 403 before validation to a non-administrator naming a Responsável in an invalid service body', async () => {
+    // Only a Staff: no name, description or period, so validation would answer 400.
+    const send = (role: Role) =>
+      request(app.getHttpServer())
+        .post('/work-orders/wo1/services')
+        .set('Authorization', `Bearer ${tokens[role]}`)
+        .send({ staffId: STAFF });
+
+    const refused = await send('operator');
+    expect(refused.status).toBe(403);
+    expect(refused.body).toEqual({ statusCode: 403, message: 'Forbidden' });
+    expect(workOrders.services.items).toHaveLength(0);
+    expect(workforce.assignments.items).toHaveLength(0);
+
+    expect((await send('administrator')).status).toBe(400);
+    expect(workOrders.services.items).toHaveLength(0);
+  });
+
   it('authorization C15 answers 400, never 500, when a service body cannot be read by the guard', async () => {
     const array = await request(app.getHttpServer())
       .post('/work-orders/wo1/services')

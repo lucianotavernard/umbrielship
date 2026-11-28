@@ -525,14 +525,17 @@ describe('acme layout', () => {
 
     for (const file of controllers) {
       const code = read(file);
-      const sessions = [...code.matchAll(/@CurrentUser\(\)\s+(\w+)/g)].map(
-        ([, name]) => name,
+      // No Role or internal flag is read, whether from @CurrentUser(), a destructured session or
+      // the raw request, which no controller takes.
+      expect(code, `${rel(file)} reads a Role`).not.toMatch(
+        /\.(role|internal)\b/,
       );
-      for (const name of new Set(sessions)) {
-        expect(code, `${rel(file)} ${name}`).not.toMatch(
-          new RegExp(`\\b${name}\\.(role|internal)\\b`),
-        );
-      }
+      expect(code, `${rel(file)} destructures the session`).not.toMatch(
+        /@CurrentUser\(\)\s*\{/,
+      );
+      expect(code, `${rel(file)} takes the request`).not.toMatch(
+        /@(Req|Request)\(/,
+      );
       for (const name of [
         'ForbiddenException',
         'UseGuards',
