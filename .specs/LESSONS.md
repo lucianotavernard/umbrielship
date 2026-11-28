@@ -426,6 +426,18 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: verification.md finding 5 (roles.guard.ts:15) (api)
 - last seen: 2026-11-28T17:01:12Z
 
+### L-070 - A source scan that forbids reading a field must refuse every syntactic form of the read (dotted, bracket, keyed decorator, destructuring) and assert that its own patterns catch each form.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `api` · harmful: 0
+- features: nestjs-authorization
+- evidence: verification.md finding 1 and 3 (api/test/layout.spec.ts C16) (api)
+- last seen: 2026-11-28T23:05:29Z
+
+### L-071 - When a check moves into a guard that runs before validation, prove the new order with an invalid body that a denied caller gets 403 for and an allowed caller gets 400 for.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `api` · harmful: 0
+- features: nestjs-authorization
+- evidence: verification.md finding 2 (C12-C14 sent only valid bodies; C26 appended) (api)
+- last seen: 2026-11-28T23:05:29Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

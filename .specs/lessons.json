@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 70,
+  "next_id": 72,
   "lessons": [
     {
       "id": "L-001",
@@ -1254,6 +1254,42 @@
       ],
       "created": "2026-11-28T17:01:12Z",
       "last_seen": "2026-11-28T17:01:12Z"
+    },
+    {
+      "id": "L-070",
+      "key": "weak_test::a source scan that forbids reading a field must refuse every syntactic form of the read dotted bracket keyed decorator destructuring and assert that its own patterns catch each form",
+      "text": "A source scan that forbids reading a field must refuse every syntactic form of the read (dotted, bracket, keyed decorator, destructuring) and assert that its own patterns catch each form.",
+      "signal": "weak_test",
+      "scope": "api",
+      "status": "candidate",
+      "features": [
+        "nestjs-authorization"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 1 and 3 (api/test/layout.spec.ts C16) (api)"
+      ],
+      "created": "2026-11-28T23:05:29Z",
+      "last_seen": "2026-11-28T23:05:29Z"
+    },
+    {
+      "id": "L-071",
+      "key": "weak_test::when a check moves into a guard that runs before validation prove the new order with an invalid body that a denied caller gets 403 for and an allowed caller gets 400 for",
+      "text": "When a check moves into a guard that runs before validation, prove the new order with an invalid body that a denied caller gets 403 for and an allowed caller gets 400 for.",
+      "signal": "weak_test",
+      "scope": "api",
+      "status": "candidate",
+      "features": [
+        "nestjs-authorization"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 2 (C12-C14 sent only valid bodies; C26 appended) (api)"
+      ],
+      "created": "2026-11-28T23:05:29Z",
+      "last_seen": "2026-11-28T23:05:29Z"
     }
   ]
 }
