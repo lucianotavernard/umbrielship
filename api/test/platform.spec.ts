@@ -33,8 +33,6 @@ describe('api platform', () => {
       '@nestjs/common',
       '@nestjs/core',
       '@nestjs/platform-express',
-      '@nestjs/jwt',
-      '@nestjs/passport',
       '@nestjs/bullmq',
       '@nestjs/config',
       '@nestjs/testing',
@@ -49,6 +47,31 @@ describe('api platform', () => {
 
     expect(pkg.scripts.build).toBe('nest build');
     expect(pkg.scripts['start:prod']).toBe('node dist/main');
+  });
+
+  it('authentication C16 declares @nestjs/authentication 0.1.8 exactly and no Passport or @nestjs/jwt package or import', () => {
+    const declared = { ...pkg.dependencies, ...pkg.devDependencies };
+    expect(pkg.dependencies['@nestjs/authentication']).toBe('0.1.8');
+
+    const removed = [
+      '@nestjs/passport',
+      '@nestjs/jwt',
+      'passport-jwt',
+      '@types/passport-jwt',
+    ];
+    for (const name of removed) {
+      expect(declared[name], name).toBeUndefined();
+    }
+
+    for (const file of files) {
+      const code = read(file);
+      for (const match of code.matchAll(/from\s+'([^']+)'/g)) {
+        expect(
+          removed.includes(match[1]) || match[1].startsWith('passport'),
+          `${relative(apiRoot, file)} imports ${match[1]}`,
+        ).toBe(false);
+      }
+    }
   });
 
   it('[C67] turns TypeScript strict on in every config the build reads, and no strict flag back off, apart from property initialization', () => {

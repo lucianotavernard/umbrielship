@@ -10,13 +10,13 @@ import {
   Post,
   Put,
 } from '@nestjs/common';
+import { CurrentUser } from '@nestjs/authentication';
 import { z } from 'zod';
 
 import { AlreadyExistsDomainException } from '@/package/shared/lib/exception/already-exists-domain.exception.js';
 import { ConflictDomainException } from '@/package/shared/lib/exception/conflict-domain.exception.js';
 import { NotFoundDomainException } from '@/package/shared/lib/exception/not-found-domain.exception.js';
 import { ZodValidationPipe } from '@/package/shared/lib/http/zod-validation.pipe.js';
-import { CurrentUser } from '@/package/shared/module/auth/current-user.decorator.js';
 import { Roles } from '@/package/shared/module/auth/roles.js';
 import type { UserPayload } from '@/package/shared/module/auth/user-payload.js';
 

@@ -8,12 +8,11 @@ import {
   UnauthorizedException,
   UsePipes,
 } from '@nestjs/common';
+import { CurrentUser, Public } from '@nestjs/authentication';
 import { z } from 'zod';
 
 import { NotFoundDomainException } from '@/package/shared/lib/exception/not-found-domain.exception.js';
 import { ZodValidationPipe } from '@/package/shared/lib/http/zod-validation.pipe.js';
-import { CurrentUser } from '@/package/shared/module/auth/current-user.decorator.js';
-import { Public } from '@/package/shared/module/auth/public.js';
 import type { UserPayload } from '@/package/shared/module/auth/user-payload.js';
 
 import { SwitchOrganizationUseCase } from './switch-organization.use-case.js';

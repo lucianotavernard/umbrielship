@@ -1,6 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
+import { CurrentUser } from '@nestjs/authentication';
 
-import { CurrentUser } from '@/package/shared/module/auth/current-user.decorator.js';
 import type { UserPayload } from '@/package/shared/module/auth/user-payload.js';
 
 import { FetchAssignmentsUseCase } from './fetch-assignments.use-case.js';

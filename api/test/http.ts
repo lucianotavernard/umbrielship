@@ -1,28 +1,40 @@
 import type { INestApplication, Provider, Type } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
+import { TokenService } from '@nestjs/authentication';
 import { Test } from '@nestjs/testing';
 
-import { JwtStrategy } from '@/package/identity/auth/jwt.strategy.js';
+import { JwtAuth } from '@/package/identity/auth/jwt-auth.provider.js';
 import { ResolveSessionUseCase } from '@/package/identity/auth/resolve-session.use-case.js';
 import { AuthModule } from '@/package/shared/module/auth/auth.module.js';
+import { AuthenticationRootModule } from '@/package/shared/module/auth/authentication.module.js';
 import type { UserPayload } from '@/package/shared/module/auth/user-payload.js';
 import { ConfigModule } from '@/package/shared/module/config/config.module.js';
 
-// Boots controllers behind the real JwtAuthGuard and RolesGuard, with no database: the session
-// resolves from `users` by the token's `sub`, and every use case is a provider the spec passes.
+// 32 bytes, the least @nestjs/authentication accepts for HS256.
+export const HTTP_JWT_SECRET = 'http-spec-secret-of-32-bytes-min';
+
+// Boots controllers behind the real AuthenticationModule guard and RolesGuard, with no database.
+// With `users`, the session resolves from that map by the token's `sub`, and `sign` returns a
+// token issued for each of its keys; without it, the spec provides ResolveSessionUseCase itself.
+// Every use case is a provider the spec passes. `env` overrides the test environment.
 export async function bootHttp({
   controllers,
   providers,
   users,
+  env = {},
 }: {
   controllers: Type[];
   providers: Provider[];
-  users: Record<string, UserPayload>;
-}): Promise<{ app: INestApplication; sign: (sub: string) => string }> {
+  users?: Record<string, UserPayload>;
+  env?: Record<string, string>;
+}): Promise<{
+  app: INestApplication;
+  sign: (sub: string) => string;
+  issue: (sub: string) => Promise<string>;
+}> {
   Object.assign(process.env, {
     NODE_ENV: 'test',
     PORT: '3333',
-    JWT_SECRET: 'http-spec',
+    JWT_SECRET: HTTP_JWT_SECRET,
     JWT_EXPIRATION_IN: '1h',
     DATABASE_URL: 'postgresql://user:pass@localhost:5432/test',
     REDIS_URL: 'redis://localhost:6379',
@@ -30,19 +42,24 @@ export async function bootHttp({
     MAIL_HOST: 'localhost',
     MAIL_PORT: '1025',
     MAIL_FROM: 'test@example.com',
+    ...env,
   });
 
   const moduleRef = await Test.createTestingModule({
-    imports: [ConfigModule, AuthModule],
+    imports: [ConfigModule, AuthenticationRootModule, AuthModule],
     controllers,
     providers: [
-      JwtStrategy,
-      {
-        provide: ResolveSessionUseCase,
-        useValue: {
-          handle: async ({ userId }: { userId: string }) => users[userId],
-        },
-      },
+      JwtAuth,
+      ...(users
+        ? [
+            {
+              provide: ResolveSessionUseCase,
+              useValue: {
+                handle: async ({ userId }: { userId: string }) => users[userId],
+              },
+            },
+          ]
+        : []),
       ...providers,
     ],
   }).compile();
@@ -50,6 +67,22 @@ export async function bootHttp({
   const app = moduleRef.createNestApplication();
   await app.init();
 
-  const jwt = app.get(JwtService);
-  return { app, sign: (sub) => jwt.sign({ sub }) };
+  const tokenService = app.get(TokenService);
+  const issue = async (sub: string) =>
+    (await tokenService.issue(sub)).accessToken;
+
+  const tokens = new Map<string, string>();
+  for (const sub of Object.keys(users ?? {})) {
+    tokens.set(sub, await issue(sub));
+  }
+
+  return {
+    app,
+    issue,
+    sign: (sub) => {
+      const token = tokens.get(sub);
+      if (!token) throw new Error(`bootHttp: no user ${sub} to sign for`);
+      return token;
+    },
+  };
 }

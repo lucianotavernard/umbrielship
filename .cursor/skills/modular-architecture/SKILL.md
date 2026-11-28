@@ -71,7 +71,8 @@ runs oxlint (type-aware).
    use case per handler, shapes the response, and maps `NotFoundDomainException` to
    `NotFoundException`, `AlreadyExistsDomainException` and `ConflictDomainException` to
    `ConflictException`. Its `catch` ends with `throw error`, so an unmapped failure answers 500. It
-   injects use cases only. Routes are protected by the global `JwtAuthGuard`; `@Public()` opts out;
+   injects use cases only. Routes are protected by the global `AuthenticationGuard` of
+   `@nestjs/authentication`; its `@Public()` opts out and its `@CurrentUser()` reads the session;
    `InternalAdministratorGuard` protects the administration routes.
 4. **Tenancy.** Every tenant table carries `organizationId`, indexed, and every repository method
    takes it first and filters on it; a record of another Organization is not found (404). The

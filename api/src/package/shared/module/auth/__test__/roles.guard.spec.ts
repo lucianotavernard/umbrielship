@@ -336,6 +336,33 @@ describe('Roles guard over HTTP', () => {
     expect(response.body).toEqual({ statusCode: 403, message: 'Forbidden' });
   });
 
+  it('authentication C8 answers 401 to an anonymous POST /customers, 403 to an inspector and 201 to an operator', async () => {
+    const anonymous = await request(app.getHttpServer())
+      .post('/customers')
+      .send(customerBody);
+    expect(anonymous.status).toBe(401);
+    expect(anonymous.body.errorCode).toBe('missing_credentials');
+
+    expect((await send(writeRoutes[0], subOf('inspector'))).status).toBe(403);
+    expect(calls()).toBe(0);
+
+    expect((await send(writeRoutes[0], subOf('operator'))).status).toBe(201);
+    expect(calls()).toBe(1);
+  });
+
+  it('authentication C9 answers GET /organizations with 401 anonymous, 403 to an ordinary administrator and 200 to an internal administrator', async () => {
+    const get = (sub?: string) => {
+      const call = request(app.getHttpServer()).get('/organizations');
+      return sub ? call.set('Authorization', `Bearer ${tokens[sub]}`) : call;
+    };
+
+    expect((await get()).status).toBe(401);
+    expect((await get(subOf('administrator'))).status).toBe(403);
+    expect(calls()).toBe(0);
+    expect((await get(subOf('administrator', true))).status).toBe(200);
+    expect(calls()).toBe(1);
+  });
+
   it('inspector C1 POST /users accepts role inspector and refuses auditor', async () => {
     const body = {
       name: 'Ines',

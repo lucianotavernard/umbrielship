@@ -33,7 +33,7 @@ for _ in $(seq 1 60); do docker exec "$PG" pg_isready -U postgres >/dev/null 2>&
 sleep 2
 
 cd "$API_DIR"
-export NODE_ENV=development PORT="$API_PORT" JWT_SECRET=smoke-secret JWT_EXPIRATION_IN=1d
+export NODE_ENV=development PORT="$API_PORT" JWT_SECRET=smoke-secret-of-at-least-32-bytes JWT_EXPIRATION_IN=1d
 export DATABASE_URL="postgresql://postgres:pw@127.0.0.1:$PG_PORT/umb"
 export REDIS_URL="redis://127.0.0.1:$RD_PORT" WEB_ORIGIN="http://localhost:4200"
 export MAIL_HOST=127.0.0.1 MAIL_PORT="$SMTP_PORT" MAIL_FROM="no-reply@mareos.local"

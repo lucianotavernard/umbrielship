@@ -13,12 +13,12 @@ import {
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
+import { CurrentUser } from '@nestjs/authentication';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Express } from 'express';
 import { diskStorage } from 'multer';
 
 import { NotFoundDomainException } from '@/package/shared/lib/exception/not-found-domain.exception.js';
-import { CurrentUser } from '@/package/shared/module/auth/current-user.decorator.js';
 import { Roles, WRITERS } from '@/package/shared/module/auth/roles.js';
 import type { UserPayload } from '@/package/shared/module/auth/user-payload.js';
 

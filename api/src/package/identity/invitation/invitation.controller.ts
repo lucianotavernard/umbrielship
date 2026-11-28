@@ -9,12 +9,12 @@ import {
   UseGuards,
   UsePipes,
 } from '@nestjs/common';
+import { Public } from '@nestjs/authentication';
 import { z } from 'zod';
 
 import { ConflictDomainException } from '@/package/shared/lib/exception/conflict-domain.exception.js';
 import { NotFoundDomainException } from '@/package/shared/lib/exception/not-found-domain.exception.js';
 import { ZodValidationPipe } from '@/package/shared/lib/http/zod-validation.pipe.js';
-import { Public } from '@/package/shared/module/auth/public.js';
 import { ROLES } from '@/package/shared/module/auth/user-payload.js';
 
 import { InternalAdministratorGuard } from '../organization/internal-administrator.guard.js';

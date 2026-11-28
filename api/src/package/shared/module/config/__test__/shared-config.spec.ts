@@ -6,7 +6,7 @@ import { sharedConfigFactory } from '../shared.config.js';
 const valid = {
   NODE_ENV: 'test',
   PORT: '3333',
-  JWT_SECRET: 'secret',
+  JWT_SECRET: 'config-spec-secret-of-32-bytes-ok',
   JWT_EXPIRATION_IN: '1d',
   DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
   REDIS_URL: 'redis://localhost:6379',
@@ -63,6 +63,36 @@ describe('sharedConfigFactory', () => {
       expect(() => load({ [name]: undefined })).toThrow(ConfigException);
     },
   );
+
+  it('authentication C12 refuses a JWT_SECRET under 32 bytes in UTF-8 naming jwt.secret', () => {
+    const short = 'a'.repeat(31);
+    expect(Buffer.byteLength(short)).toBe(31);
+    expect(() => load({ JWT_SECRET: short })).toThrow(ConfigException);
+    expect(() => load({ JWT_SECRET: short })).toThrow(/jwt\.secret/);
+
+    // 16 characters, 32 bytes: the bound is bytes, not characters.
+    const accented = 'é'.repeat(16);
+    expect(Buffer.byteLength(accented)).toBe(32);
+    expect(load({ JWT_SECRET: accented }).jwt.secret).toBe(accented);
+
+    // The length of `openssl rand -base64 48`.
+    const generated = 'A'.repeat(64);
+    expect(load({ JWT_SECRET: generated }).jwt.secret).toBe(generated);
+  });
+
+  it('authentication C13 refuses a JWT_EXPIRATION_IN the module cannot read naming jwt.expirationIn', () => {
+    expect(load({ JWT_EXPIRATION_IN: '1d' }).jwt.expirationIn).toBe('1d');
+    expect(load({ JWT_EXPIRATION_IN: '15m' }).jwt.expirationIn).toBe('15m');
+
+    for (const value of ['86400', '1 day']) {
+      expect(() => load({ JWT_EXPIRATION_IN: value }), value).toThrow(
+        ConfigException,
+      );
+      expect(() => load({ JWT_EXPIRATION_IN: value }), value).toThrow(
+        /jwt\.expirationIn/,
+      );
+    }
+  });
 
   it('[C63] throws ConfigException for a REDIS_URL that is not redis:// or rediss:// and a MAIL_PORT that is not a number', () => {
     expect(() => load({ REDIS_URL: 'http://x' })).toThrow(ConfigException);
