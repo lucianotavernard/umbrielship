@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 65,
+  "next_id": 70,
   "lessons": [
     {
       "id": "L-001",
@@ -1164,6 +1164,96 @@
       ],
       "created": "2026-11-18T12:25:58Z",
       "last_seen": "2026-11-18T12:25:58Z"
+    },
+    {
+      "id": "L-065",
+      "key": "weak_test::prove a global guard or module order on the assembly the app boots or have the app and the test harness spread one shared ordered list",
+      "text": "Prove a global guard or module order on the assembly the app boots, or have the app and the test harness spread one shared ordered list.",
+      "signal": "weak_test",
+      "scope": "api",
+      "status": "candidate",
+      "features": [
+        "nestjs-authentication"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 1 (C8, api/src/app.module.ts) (api)"
+      ],
+      "created": "2026-11-28T17:01:12Z",
+      "last_seen": "2026-11-28T17:01:12Z"
+    },
+    {
+      "id": "L-066",
+      "key": "ac_gap::validate an environment value with the same parser and bounds the consuming library applies not only its format",
+      "text": "Validate an environment value with the same parser and bounds the consuming library applies, not only its format.",
+      "signal": "ac_gap",
+      "scope": "api",
+      "status": "candidate",
+      "features": [
+        "nestjs-authentication"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 2 (C13, shared.config.ts jwt.expirationIn) (api)"
+      ],
+      "created": "2026-11-28T17:01:12Z",
+      "last_seen": "2026-11-28T17:01:12Z"
+    },
+    {
+      "id": "L-067",
+      "key": "weak_test::assert the response header a criterion names not only the status code",
+      "text": "Assert the response header a criterion names, not only the status code.",
+      "signal": "weak_test",
+      "scope": "api",
+      "status": "candidate",
+      "features": [
+        "nestjs-authentication"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 3 (C6, authentication.http.spec.ts) (api)"
+      ],
+      "created": "2026-11-28T17:01:12Z",
+      "last_seen": "2026-11-28T17:01:12Z"
+    },
+    {
+      "id": "L-068",
+      "key": "weak_test::assert which routes are public from the decorator metadata on classes and handlers not from a source text regex",
+      "text": "Assert which routes are public from the decorator metadata on classes and handlers, not from a source-text regex.",
+      "signal": "weak_test",
+      "scope": "api",
+      "status": "candidate",
+      "features": [
+        "nestjs-authentication"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 4 (C18, layout.spec.ts C32 regex) (api)"
+      ],
+      "created": "2026-11-28T17:01:12Z",
+      "last_seen": "2026-11-28T17:01:12Z"
+    },
+    {
+      "id": "L-069",
+      "key": "ac_gap::when a class is removed search comments and docs for its name as well as the code",
+      "text": "When a class is removed, search comments and docs for its name as well as the code.",
+      "signal": "ac_gap",
+      "scope": "api",
+      "status": "candidate",
+      "features": [
+        "nestjs-authentication"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 5 (roles.guard.ts:15) (api)"
+      ],
+      "created": "2026-11-28T17:01:12Z",
+      "last_seen": "2026-11-28T17:01:12Z"
     }
   ]
 }

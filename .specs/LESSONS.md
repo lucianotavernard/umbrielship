@@ -396,6 +396,36 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: verification.md finding 6; dashboard.spec.ts C27 (web)
 - last seen: 2026-11-18T12:25:58Z
 
+### L-065 - Prove a global guard or module order on the assembly the app boots, or have the app and the test harness spread one shared ordered list.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `api` · harmful: 0
+- features: nestjs-authentication
+- evidence: verification.md finding 1 (C8, api/src/app.module.ts) (api)
+- last seen: 2026-11-28T17:01:12Z
+
+### L-066 - Validate an environment value with the same parser and bounds the consuming library applies, not only its format.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `api` · harmful: 0
+- features: nestjs-authentication
+- evidence: verification.md finding 2 (C13, shared.config.ts jwt.expirationIn) (api)
+- last seen: 2026-11-28T17:01:12Z
+
+### L-067 - Assert the response header a criterion names, not only the status code.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `api` · harmful: 0
+- features: nestjs-authentication
+- evidence: verification.md finding 3 (C6, authentication.http.spec.ts) (api)
+- last seen: 2026-11-28T17:01:12Z
+
+### L-068 - Assert which routes are public from the decorator metadata on classes and handlers, not from a source-text regex.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `api` · harmful: 0
+- features: nestjs-authentication
+- evidence: verification.md finding 4 (C18, layout.spec.ts C32 regex) (api)
+- last seen: 2026-11-28T17:01:12Z
+
+### L-069 - When a class is removed, search comments and docs for its name as well as the code.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `api` · harmful: 0
+- features: nestjs-authentication
+- evidence: verification.md finding 5 (roles.guard.ts:15) (api)
+- last seen: 2026-11-28T17:01:12Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

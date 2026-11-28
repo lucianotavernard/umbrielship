@@ -1,9 +1,9 @@
 # nestjs-authentication proofs
 
-**HEAD**: 55266aa
+**HEAD**: b461b46
 **Tree**: clean
 **Shell**: /bin/sh
-**Result**: 31 pass, 0 fail
+**Result**: 35 pass, 0 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
@@ -16,6 +16,8 @@
 | C6 | `run api / ✓ authentication.http.spec.ts > authentication C6 answers 401 when the session does not resolve or s` | pass |
 | C7 | `run api / ✓ authentication.http.spec.ts > authentication C7 runs a Public handler without reading the Authoriz` | pass |
 | C8 | `run api / ✓ roles.guard.spec.ts > authentication C8 answers 401 to an anonymous POST /customers, 403 to an ins` | pass |
+| C8 | `run api / ✓ layout.spec.ts > authentication C8 boots AppModule and test/http.ts with the authentication guard ` | pass |
+| C8 | `bash api/test/smoke/api-smoke.sh` | pass |
 | C9 | `run api / ✓ roles.guard.spec.ts > authentication C9 answers GET /organizations with 401 anonymous, 403 to an o` | pass |
 | C10 | `run api / ✓ layout.spec.ts > authentication C10 keeps @nestjs/authentication out of use cases and entities and` | pass |
 | C11 | `run api / ✓ authentication.http.spec.ts > authentication C11 boots with NODE_ENV production and no authenticat` | pass |
@@ -30,12 +32,14 @@
 | C16 | `run api / ✓ platform.spec.ts > [C66] is an ES module on NestJS 12 and TypeScript 6, without tsc-alias or ts-lo` | pass |
 | C17 | `run api / ✓ layout.spec.ts > authentication C17 has no JwtStrategy, JwtAuthGuard, own Public or own CurrentUse` | pass |
 | C18 | `run api / ✓ layout.spec.ts > [C32] opts only POST /sessions and POST /invitations/accept out of the global gua` | pass |
+| C18 | `run api / ✓ layout.spec.ts > authentication C18 opts out by route metadata only POST /sessions and POST /invit` | pass |
 | C19 | `! grep -nE 'Passport/passport/JwtAuthGuard/JwtStrategy' AGENTS.md ROADMAP.md .cursor/skills/modular-architectu` | pass |
 | C20 | `run api / ✓ authentication.http.spec.ts > authentication C3 resolves the session from the token sub on every r` | pass |
 | C20 | `bash api/test/smoke/api-smoke.sh` | pass |
 | C20 | `bash api/test/smoke/boot-smoke.sh` | pass |
 | C21 | `cd api && npm run lint && npm run test && npm run build` | pass |
 | C22 | `run api / ✓ authentication.http.spec.ts > authentication C22 answers 400 to POST /sessions with an invalid ema` | pass |
+| C23 | `run api / ✓ shared-config.spec.ts > authentication C23 refuses a JWT_EXPIRATION_IN under one second or over 10` | pass |
 | Build | `cd api && npm run lint` | pass |
 | Build | `cd api && npm run build` | pass |
 
@@ -44,41 +48,21 @@
 `Run api` - exit 0
 
 ```
- ✓ src/package/workforce/__test__/workforce.facade.spec.ts > WorkforceFacade > organization-list C9 has no records for an Organization with no Staff and no Team 5ms
- ✓ src/package/workforce/__test__/workforce.facade.spec.ts > WorkforceFacade > organization-list C9 has records for a Staff or a Team of the Organization 1ms
- ✓ src/package/workforce/assignment/__test__/fetch-assignments.use-case.spec.ts > FetchAssignmentsUseCase > workforce C19 returns every assignment of the organization 3ms
- ✓ src/package/work-order/__test__/work-order.facade.spec.ts > WorkOrderFacade > organization-list C9 has no records for an Organization with no WorkOrder and no template 4ms
- ✓ src/package/work-order/__test__/work-order.facade.spec.ts > WorkOrderFacade > organization-list C9 has records for a WorkOrder or an inspection template of the Organization 1ms
+ ✓ src/package/shared/module/mail/__test__/nodemailer-email-sender.spec.ts > Nodemailer email sender > [C58] sends through one transport built from the mail settings 5ms
+ ✓ src/package/shared/module/mail/__test__/nodemailer-email-sender.spec.ts > Nodemailer email sender > [C58] connects without authentication when no user is set 1ms
+ ✓ src/package/work-order/__test__/work-order.facade.spec.ts > WorkOrderFacade > organization-list C9 has no records for an Organization with no WorkOrder and no template 3ms
+ ✓ src/package/work-order/__test__/work-order.facade.spec.ts > WorkOrderFacade > organization-list C9 has records for a WorkOrder or an inspection template of the Organization 0ms
+ ✓ src/package/workforce/assignment/__test__/fetch-assignments.use-case.spec.ts > FetchAssignmentsUseCase > workforce C19 returns every assignment of the organization 2ms
  ✓ src/package/identity/user/__test__/fetch-users.use-case.spec.ts > FetchUsersUseCase > [C61] returns only the Users with no Membership in the Organization, paged, with the total 2ms
- ✓ src/package/workforce/assignment/__test__/assignment.repository.spec.ts > PrismaAssignmentsRepository > workforce C19 writes one assignment per service 3ms
+ ✓ src/package/workforce/assignment/__test__/assignment.repository.spec.ts > PrismaAssignmentsRepository > workforce C19 writes one assignment per service 5ms
 
  Test Files  104 passed (104)
-      Tests  421 passed (421)
-   Start at  13:46:03
-   Duration  4.61s (transform 15.18s, setup 0ms, import 56.22s, tests 5.12s, environment 13ms)
+      Tests  424 passed (424)
+   Start at  13:57:14
+   Duration  3.76s (transform 12.26s, setup 0ms, import 44.79s, tests 5.47s, environment 12ms)
 
-[Nest] 1816263  - 28/11/2026, 13:46:05   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"dest","invitationId":"3a374913-5d1e-4a01-af51-8cd0bcf7da40","message":"redis down"}
-[Nest] 1816510  - 28/11/2026, 13:46:06   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"organization","invitationId":"8692ca7e-5819-425f-a1c5-59f80628ee35","message":"redis down"}
-```
-
-`bash api/test/smoke/boot-smoke.sh` - exit 0
-
-```
-  ok   prod: /me without token (401)
-  ok   prod: sign in (201)
-  ok   prod: customer (201)
-  ok   prod: vessel (201)
-  ok   prod: work order (201)
-  ok   prod: service (201)
-  ok   prod: upload image (201)
-  ok   prod: GET /uploads/work-order-service-images/13043902-205f-40c9-9627-c3c7e6367004.png (200)
-  ok   prod: served bytes (PNG-S3)
-npm run start:dev
-  ok   dev: /me without token (401)
-  ok   dev: GET /uploads/work-order-service-images/13043902-205f-40c9-9627-c3c7e6367004.png (200)
-  ok   dev: served bytes (PNG-S3)
-
-boot-smoke: all checks passed
+[Nest] 1845153  - 28/11/2026, 13:57:15   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"organization","invitationId":"c63e8d3b-5758-4212-8a07-1bc591dc5037","message":"redis down"}
+[Nest] 1845305  - 28/11/2026, 13:57:16   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"dest","invitationId":"f0e4b223-4d5a-4cc2-bad7-64a946b5a7e5","message":"redis down"}
 ```
 
 `bash api/test/smoke/api-smoke.sh` - exit 0
@@ -101,6 +85,26 @@ postgres down
 smoke: all checks passed
 ```
 
+`bash api/test/smoke/boot-smoke.sh` - exit 0
+
+```
+  ok   prod: /me without token (401)
+  ok   prod: sign in (201)
+  ok   prod: customer (201)
+  ok   prod: vessel (201)
+  ok   prod: work order (201)
+  ok   prod: service (201)
+  ok   prod: upload image (201)
+  ok   prod: GET /uploads/work-order-service-images/05be480a-a006-4ebe-b83c-077102822852.png (200)
+  ok   prod: served bytes (PNG-S3)
+npm run start:dev
+  ok   dev: /me without token (401)
+  ok   dev: GET /uploads/work-order-service-images/05be480a-a006-4ebe-b83c-077102822852.png (200)
+  ok   dev: served bytes (PNG-S3)
+
+boot-smoke: all checks passed
+```
+
 `! grep -nE 'Passport/passport/JwtAuthGuard/JwtStrategy' AGENTS.md ROADMAP.md .cursor/skills/modular-architectu` - exit 0
 
 ```
@@ -115,14 +119,14 @@ smoke: all checks passed
 
 
  Test Files  104 passed (104)
-      Tests  421 passed (421)
-   Start at  13:46:49
-   Duration  4.40s (transform 12.90s, setup 0ms, import 52.97s, tests 4.91s, environment 13ms)
+      Tests  424 passed (424)
+   Start at  13:57:54
+   Duration  4.12s (transform 13.84s, setup 0ms, import 49.16s, tests 6.17s, environment 12ms)
 
 
 > api@0.0.1 build
 > nest build
 
-[Nest] 1820885  - 28/11/2026, 13:46:51   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"organization","invitationId":"b08db965-acbf-4bb2-9577-be75d36c44f5","message":"redis down"}
-[Nest] 1820914  - 28/11/2026, 13:46:51   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"dest","invitationId":"6216272d-ccfd-4ace-98bc-cf1a64245517","message":"redis down"}
+[Nest] 1850873  - 28/11/2026, 13:57:57   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"dest","invitationId":"944c5fff-943f-4e6b-ae94-82459c3d2192","message":"redis down"}
+[Nest] 1850976  - 28/11/2026, 13:57:57   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"organization","invitationId":"ce54a784-a308-46eb-b067-d133bae65655","message":"redis down"}
 ```
