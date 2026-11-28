@@ -78,7 +78,7 @@ req GET /me "$T"; check "/me" 200 "$STATUS"
 check "/me organization" "maréOS/true/administrator" "$(echo "$BODY" | jq -r '.user.organization.name + "/" + (.user.organization.isInternal|tostring) + "/" + .user.role')"
 req GET /whoami "$T"; check "/whoami is gone" 404 "$STATUS"
 req GET /me; check "/me without token" 401 "$STATUS"
-# Authentication runs before RolesGuard: an anonymous write is 401, never 403.
+# Authentication runs before AuthorizationGuard: an anonymous write is 401, never 403.
 req POST /customers "" '{"name":"Anon","email":"anon@x.test","phone":"1","address":{"address":"r","state":"SP","city":"Santos"}}'; check "anonymous POST /customers" 401 "$STATUS"
 
 echo "organizations and users"

@@ -79,6 +79,9 @@ echo "npm run start:prod (NODE_ENV=production)"
 export NODE_ENV=production
 start_api start:prod
 req GET /me; check "prod: /me without token" 401 "$STATUS"
+# @nestjs/authorization logs at startup every handler it denies because it declares no check.
+check "prod: no handler denied for declaring no check" 0 "$(grep -c 'denies every call to' "$API_LOG")"
+check "prod: authorization module loaded" 1 "$(grep -c 'AuthorizationModule dependencies initialized' "$API_LOG")"
 req POST /sessions "" '{"email":"admin@mareos.test","password":"change-me-123"}'; check "prod: sign in" 201 "$STATUS"
 T="$(echo "$BODY" | jq -r '.access_token')"
 req POST /customers "$T" '{"name":"Cust","email":"cust@x.test","phone":"1","address":{"address":"r","state":"SP","city":"Santos"}}'; check "prod: customer" 201 "$STATUS"

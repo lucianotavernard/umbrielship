@@ -2,6 +2,7 @@ import { createHmac } from 'node:crypto';
 
 import { Controller, Get, type INestApplication } from '@nestjs/common';
 import { AuthenticationModule, CurrentUser } from '@nestjs/authentication';
+import { Can } from '@nestjs/authorization';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -39,6 +40,8 @@ const MISSING_CREDENTIALS = {
 // Returns what @CurrentUser() hands a handler.
 @Controller('probe')
 class ProbeController {
+  // Any signed-in User: AuthorizationGuard denies a handler that declares no check.
+  @Can.Anyone()
   @Get()
   probe(@CurrentUser() user: UserPayload) {
     return user;

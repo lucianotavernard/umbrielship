@@ -4,8 +4,8 @@ import {
   AuthenticationGuard,
   AuthenticationModule,
 } from '@nestjs/authentication';
+import { AuthorizationGuard, AuthorizationModule } from '@nestjs/authorization';
 
-import { RolesGuard } from '@/package/shared/module/auth/roles.guard.js';
 import type { UserPayload } from '@/package/shared/module/auth/user-payload.js';
 import { ConfigModule } from '@/package/shared/module/config/config.module.js';
 import { ConfigService } from '@/package/shared/module/config/config.service.js';
@@ -33,12 +33,15 @@ declare module '@nestjs/authentication' {
         refreshToken: false,
       }),
     }),
+    // Policies are found in every module (`@Policy()` providers); its guard is registered below.
+    AuthorizationModule.forRoot({ globalGuard: false }),
   ],
   providers: [
-    // Nest runs the global guards of a module in this order: authentication first, so RolesGuard
-    // reads the user it sets, and an anonymous request is 401 before any Role is checked.
+    // Nest runs the global guards of a module in this order: authentication first, so the policies
+    // see the user it sets, and an anonymous request is 401 before any Role is checked. The
+    // authorization guard denies a handler that declares no @Can(), @Can.Anyone() or @Public().
     { provide: APP_GUARD, useExisting: AuthenticationGuard },
-    { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_GUARD, useExisting: AuthorizationGuard },
   ],
 })
 export class AuthModule {}

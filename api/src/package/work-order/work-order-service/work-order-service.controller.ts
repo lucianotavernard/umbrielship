@@ -3,7 +3,6 @@ import {
   ConflictException,
   Controller,
   Delete,
-  ForbiddenException,
   Get,
   HttpCode,
   NotFoundException,
@@ -12,13 +11,17 @@ import {
   Put,
 } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
+import { Can } from '@nestjs/authorization';
 import { z } from 'zod';
 
 import { ConflictDomainException } from '@/package/shared/lib/exception/conflict-domain.exception.js';
 import { NotFoundDomainException } from '@/package/shared/lib/exception/not-found-domain.exception.js';
 import { ZodValidationPipe } from '@/package/shared/lib/http/zod-validation.pipe.js';
-import { Roles, WRITERS } from '@/package/shared/module/auth/roles.js';
 import type { UserPayload } from '@/package/shared/module/auth/user-payload.js';
+import {
+  assigneeInBody,
+  WorkOrderPolicy,
+} from '@/package/work-order/work-order.policy.js';
 
 import { CreateWorkOrderServiceUseCase } from './create-work-order-service.use-case.js';
 import { DeleteWorkOrderServiceUseCase } from './delete-work-order-service.use-case.js';
@@ -59,6 +62,7 @@ export class WorkOrderServiceController {
     private getWorkOrderServiceById: GetWorkOrderServiceByIdUseCase,
   ) {}
 
+  @Can.Anyone()
   @Get()
   async get(
     @CurrentUser() user: UserPayload,
@@ -80,6 +84,7 @@ export class WorkOrderServiceController {
     }
   }
 
+  @Can.Anyone()
   @Get(':id')
   async getById(
     @CurrentUser() user: UserPayload,
@@ -103,7 +108,8 @@ export class WorkOrderServiceController {
     }
   }
 
-  @Roles(...WRITERS)
+  @Can(WorkOrderPolicy, 'write')
+  @Can(WorkOrderPolicy, 'nameResponsavel', assigneeInBody)
   @Post()
   async create(
     @CurrentUser() user: UserPayload,
@@ -111,13 +117,6 @@ export class WorkOrderServiceController {
     body: CreateWorkOrderServiceBodySchema,
     @Param('workOrderId') workOrderId: string,
   ) {
-    // Only an administrator names a Responsável (AD-079).
-    if (user.role !== 'administrator' && (body.staffId || body.teamId)) {
-      throw new ForbiddenException(
-        'Only an administrator assigns staff or teams',
-      );
-    }
-
     try {
       const { service } = await this.createWorkOrderService.handle({
         organizationId: user.organizationId,
@@ -139,7 +138,7 @@ export class WorkOrderServiceController {
     }
   }
 
-  @Roles(...WRITERS)
+  @Can(WorkOrderPolicy, 'write')
   @Put(':id')
   async edit(
     @CurrentUser() user: UserPayload,
@@ -166,7 +165,7 @@ export class WorkOrderServiceController {
     }
   }
 
-  @Roles(...WRITERS)
+  @Can(WorkOrderPolicy, 'write')
   @Delete(':id')
   @HttpCode(204)
   async delete(

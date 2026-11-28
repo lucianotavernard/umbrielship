@@ -8,13 +8,14 @@ import {
   Post,
 } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
+import { Can } from '@nestjs/authorization';
 import { z } from 'zod';
 
 import { ConflictDomainException } from '@/package/shared/lib/exception/conflict-domain.exception.js';
 import { NotFoundDomainException } from '@/package/shared/lib/exception/not-found-domain.exception.js';
 import { ZodValidationPipe } from '@/package/shared/lib/http/zod-validation.pipe.js';
-import { Roles } from '@/package/shared/module/auth/roles.js';
 import type { UserPayload } from '@/package/shared/module/auth/user-payload.js';
+import { WorkOrderPolicy } from '@/package/work-order/work-order.policy.js';
 
 import { CompleteInspectionUseCase } from './complete-inspection.use-case.js';
 import { DiscardInspectionUseCase } from './discard-inspection.use-case.js';
@@ -63,7 +64,7 @@ export class InspectionController {
     private discardInspection: DiscardInspectionUseCase,
   ) {}
 
-  @Roles('inspector')
+  @Can(WorkOrderPolicy, 'inspect')
   @Post()
   async create(
     @CurrentUser() user: UserPayload,
@@ -95,7 +96,7 @@ export class InspectionController {
     }
   }
 
-  @Roles('inspector')
+  @Can(WorkOrderPolicy, 'inspect')
   @Post(':id/discard')
   @HttpCode(204)
   async discard(

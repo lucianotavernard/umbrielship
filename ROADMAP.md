@@ -8,7 +8,7 @@ Each item ends with a **Status** line that records what the code in `api` and `w
 
 A User signs in with email and password and works with a token. Every route except sign-in needs it.
 
-**Status:** built in `identity`. `POST /sessions` returns an access token, and `GET /me` returns the authenticated User with its active Organization and Memberships; `@nestjs/authentication` signs and verifies the token, its `AuthenticationGuard` is global and its `@Public()` opens a route. Users belong to Organizations through Memberships with a Role (`administrator`, `operator`); an internal Administrator creates Organizations, Users and Invitations, and `npx prisma db seed` creates the first Administrator. Web: the authentication page, `authGuard`, and the token interceptor call `GET /me`.
+**Status:** built in `identity`. `POST /sessions` returns an access token, and `GET /me` returns the authenticated User with its active Organization and Memberships; `@nestjs/authentication` signs and verifies the token, its `AuthenticationGuard` is global and its `@Public()` opens a route. `@nestjs/authorization` decides who calls each route: its `AuthorizationGuard` runs after authentication and denies by default, and every handler declares `@Can()` with its context's policy, `@Can.Anyone()` or `@Public()`. Users belong to Organizations through Memberships with a Role (`administrator`, `operator`); an internal Administrator creates Organizations, Users and Invitations, and `npx prisma db seed` creates the first Administrator. Web: the authentication page, `authGuard`, and the token interceptor call `GET /me`.
 
 ## 2. Customers
 

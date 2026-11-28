@@ -269,7 +269,7 @@ describe('documents follow the acme platform', () => {
         '`customer` and `workforce` import no context',
         '`identity` reads the other contexts only through `CustomerFacade.hasRecords`',
         '`staff`, `teams`, `assignments`',
-        "@Roles('administrator')",
+        '`WorkforcePolicy.write` (`administrator`)',
       ],
       'AGENTS.md',
     );
@@ -277,5 +277,26 @@ describe('documents follow the acme platform', () => {
     const item = roadmapItem(read('ROADMAP.md'), 8);
     expect(item).toContain('Workforce');
     expect(item).toContain('**Status:** built in `workforce`');
+  });
+
+  it('authorization C24 AGENTS.md, the modular-architecture skill and ROADMAP.md name @nestjs/authorization and its policies', () => {
+    const named = [
+      '@nestjs/authorization',
+      'AuthorizationGuard',
+      '@Can(',
+      '@Can.Anyone()',
+    ];
+    const gone = ['@Roles', 'RolesGuard', 'InternalAdministratorGuard'];
+    const roadmap = read('ROADMAP.md');
+
+    for (const [where, text] of [
+      ['AGENTS.md', read('AGENTS.md')],
+      ['the modular-architecture skill', skillFiles.map(read).join('\n')],
+      ['ROADMAP.md item 1', roadmapItem(roadmap, 1)],
+    ] as const) {
+      expectAll(text, named, where);
+      expectNone(text, gone, where);
+    }
+    expectNone(roadmap, gone, 'ROADMAP.md');
   });
 });

@@ -12,12 +12,13 @@ import {
   Query,
 } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
+import { Can } from '@nestjs/authorization';
 import { z } from 'zod';
 
+import { CustomerPolicy } from '@/package/customer/customer.policy.js';
 import { AlreadyExistsDomainException } from '@/package/shared/lib/exception/already-exists-domain.exception.js';
 import { NotFoundDomainException } from '@/package/shared/lib/exception/not-found-domain.exception.js';
 import { ZodValidationPipe } from '@/package/shared/lib/http/zod-validation.pipe.js';
-import { Roles, WRITERS } from '@/package/shared/module/auth/roles.js';
 import type { UserPayload } from '@/package/shared/module/auth/user-payload.js';
 
 import { CreateVesselUseCase } from './create-vessel.use-case.js';
@@ -71,6 +72,7 @@ export class VesselController {
     private getVesselById: GetVesselByIdUseCase,
   ) {}
 
+  @Can.Anyone()
   @Get('/vessels')
   async get(
     @CurrentUser() user: UserPayload,
@@ -95,6 +97,7 @@ export class VesselController {
     };
   }
 
+  @Can.Anyone()
   @Get('/vessels/:id')
   async getById(
     @CurrentUser() user: UserPayload,
@@ -116,7 +119,7 @@ export class VesselController {
     }
   }
 
-  @Roles(...WRITERS)
+  @Can(CustomerPolicy, 'write')
   @Post('/vessels')
   async create(
     @CurrentUser() user: UserPayload,
@@ -150,7 +153,7 @@ export class VesselController {
     }
   }
 
-  @Roles(...WRITERS)
+  @Can(CustomerPolicy, 'write')
   @Put('/customers/:customerId/vessels/:id')
   async edit(
     @CurrentUser() user: UserPayload,
@@ -181,7 +184,7 @@ export class VesselController {
     }
   }
 
-  @Roles(...WRITERS)
+  @Can(CustomerPolicy, 'write')
   @Delete('/vessels/:id')
   @HttpCode(204)
   async delete(

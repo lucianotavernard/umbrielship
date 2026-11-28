@@ -11,14 +11,15 @@ import {
   Put,
 } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
+import { Can } from '@nestjs/authorization';
 import { z } from 'zod';
 
 import { AlreadyExistsDomainException } from '@/package/shared/lib/exception/already-exists-domain.exception.js';
 import { ConflictDomainException } from '@/package/shared/lib/exception/conflict-domain.exception.js';
 import { NotFoundDomainException } from '@/package/shared/lib/exception/not-found-domain.exception.js';
 import { ZodValidationPipe } from '@/package/shared/lib/http/zod-validation.pipe.js';
-import { Roles } from '@/package/shared/module/auth/roles.js';
 import type { UserPayload } from '@/package/shared/module/auth/user-payload.js';
+import { WorkforcePolicy } from '@/package/workforce/workforce.policy.js';
 
 import { CreateTeamUseCase } from './create-team.use-case.js';
 import { DeleteTeamUseCase } from './delete-team.use-case.js';
@@ -44,6 +45,7 @@ export class TeamController {
     private updateTeam: UpdateTeamUseCase,
   ) {}
 
+  @Can.Anyone()
   @Get()
   async get(@CurrentUser() user: UserPayload) {
     const { teams } = await this.fetchTeams.handle({
@@ -58,7 +60,7 @@ export class TeamController {
     };
   }
 
-  @Roles('administrator')
+  @Can(WorkforcePolicy, 'write')
   @Post()
   async create(
     @CurrentUser() user: UserPayload,
@@ -80,7 +82,7 @@ export class TeamController {
     }
   }
 
-  @Roles('administrator')
+  @Can(WorkforcePolicy, 'write')
   @Put(':id')
   async update(
     @CurrentUser() user: UserPayload,
@@ -108,7 +110,7 @@ export class TeamController {
     }
   }
 
-  @Roles('administrator')
+  @Can(WorkforcePolicy, 'write')
   @Delete(':id')
   @HttpCode(204)
   async delete(@CurrentUser() user: UserPayload, @Param('id') id: string) {

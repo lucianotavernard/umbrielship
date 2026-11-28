@@ -506,6 +506,55 @@ describe('POST /work-orders', () => {
     expect(plain.status).toBe(201);
     expect(workforce.assignments.items).toHaveLength(0);
   });
+
+  it('authorization C12 answers 403 Forbidden to a non-administrator naming a Responsável on POST /work-orders and stores nothing', async () => {
+    const refused = await create(
+      workOrderBody([
+        { name: 'Pintura', description: 'Casco', staffId: STAFF },
+      ]),
+      'operator',
+    );
+    expect(refused.status).toBe(403);
+    expect(refused.body).toEqual({ statusCode: 403, message: 'Forbidden' });
+    expect(createSpy).not.toHaveBeenCalled();
+    expect(workOrders.items).toHaveLength(0);
+    expect(workforce.assignments.items).toHaveLength(0);
+
+    const plain = await create(
+      workOrderBody([{ name: 'Pintura', description: 'Casco' }]),
+      'operator',
+    );
+    expect(plain.status).toBe(201);
+    expect(workforce.assignments.items).toHaveLength(0);
+
+    const assigned = await create(
+      workOrderBody([{ name: 'Motor', description: 'Revisão', teamId: TEAM }]),
+      'administrator',
+    );
+    expect(assigned.status).toBe(201);
+    expect(
+      workforce.assignments.items.map(
+        (item) => `${item.workOrderId}/${item.staffId}/${item.teamId}`,
+      ),
+    ).toEqual([`${assigned.body.workOrder.id}/null/${TEAM}`]);
+  });
+
+  it('authorization C15 answers 400, never 500, when a work order body cannot be read by the guard', async () => {
+    for (const body of [
+      { ...workOrderBody(), services: 'x' },
+      { ...workOrderBody(), services: [null] },
+      [],
+    ]) {
+      const response = await create(body, 'operator');
+      expect(response.status, JSON.stringify(body)).toBe(400);
+    }
+
+    workOrders.items.push(
+      makeWorkOrder({ organizationId: ORGANIZATION, vesselId: VESSEL }, 'wo1'),
+    );
+    expect((await edit('wo1', [], 'operator')).status).toBe(400);
+    expect(workOrders.items).toHaveLength(1);
+  });
 });
 
 describe('PUT /work-orders/:id', () => {
@@ -569,6 +618,42 @@ describe('PUT /work-orders/:id', () => {
       (await edit('wo1', { ...period, status: 'COMPLETED' }, 'operator'))
         .status,
     ).toBe(200);
+  });
+
+  it('authorization C13 answers 403 to a non-administrator sending services on PUT /work-orders/:id and changes nothing', async () => {
+    const assignmentsBefore = workforce.assignments.items.map(
+      (item) => `${item.workOrderServiceId}/${item.staffId}/${item.teamId}`,
+    );
+
+    for (const services of [[{ id: 's1', teamId: TEAM }], []]) {
+      const refused = await edit(
+        'wo1',
+        { ...period, status: 'COMPLETED', services },
+        'operator',
+      );
+      expect(refused.status, JSON.stringify(services)).toBe(403);
+      expect(refused.body).toEqual({ statusCode: 403, message: 'Forbidden' });
+      expect(workOrders.items[0].status).toBe('IN_PROGRESS');
+      expect(
+        workforce.assignments.items.map(
+          (item) => `${item.workOrderServiceId}/${item.staffId}/${item.teamId}`,
+        ),
+      ).toEqual(assignmentsBefore);
+    }
+
+    expect((await edit('wo1', { ...period }, 'operator')).status).toBe(200);
+
+    const assigned = await edit(
+      'wo1',
+      { ...period, services: [{ id: 's1', teamId: TEAM }] },
+      'administrator',
+    );
+    expect(assigned.status).toBe(200);
+    expect(
+      workforce.assignments.items
+        .filter((item) => item.workOrderServiceId === 's1')
+        .map((item) => item.teamId),
+    ).toEqual([TEAM]);
   });
 
   it('workforce C22 answers 200, 400, 404 and 409', async () => {

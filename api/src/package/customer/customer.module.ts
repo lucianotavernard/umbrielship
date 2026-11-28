@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { PrismaModule } from '@/package/shared/module/prisma/prisma.module.js';
 
 import { CustomerFacade } from './customer.facade.js';
+import { CustomerPolicy } from './customer.policy.js';
 import { ICustomersRepository } from './customer/contracts/customer-repository.contract.js';
 import { CreateCustomerUseCase } from './customer/create-customer.use-case.js';
 import { CustomerController } from './customer/customer.controller.js';
@@ -35,6 +36,7 @@ import { PrismaVesselsRepository } from './vessel/vessel.repository.js';
     GetVesselByIdUseCase,
     DeleteVesselUseCase,
     CustomerFacade,
+    CustomerPolicy,
     { provide: ICustomersRepository, useClass: PrismaCustomersRepository },
     { provide: IVesselsRepository, useClass: PrismaVesselsRepository },
   ],

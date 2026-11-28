@@ -72,8 +72,12 @@ runs oxlint (type-aware).
    `NotFoundException`, `AlreadyExistsDomainException` and `ConflictDomainException` to
    `ConflictException`. Its `catch` ends with `throw error`, so an unmapped failure answers 500. It
    injects use cases only. Routes are protected by the global `AuthenticationGuard` of
-   `@nestjs/authentication`; its `@Public()` opts out and its `@CurrentUser()` reads the session;
-   `InternalAdministratorGuard` protects the administration routes.
+   `@nestjs/authentication`; its `@Public()` opts out and its `@CurrentUser()` reads the session.
+   The global `AuthorizationGuard` of `@nestjs/authorization` runs next and denies by default: every
+   handler declares `@Can()` with its context's policy (`<context>/<context>.policy.ts`, a
+   `@Policy()` listed in `<context>.module.ts` providers), `@Can.Anyone()` for a read open to every
+   Role, or `@Public()`. A controller holds no Role check, and the internal administration routes
+   declare `@Can(IdentityPolicy, 'administerPlatform')`.
 4. **Tenancy.** Every tenant table carries `organizationId`, indexed, and every repository method
    takes it first and filters on it; a record of another Organization is not found (404). The
    controller reads it from the session (`@CurrentUser() user`, `user.organizationId`), never from

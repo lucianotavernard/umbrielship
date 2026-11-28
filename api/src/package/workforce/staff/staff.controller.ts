@@ -11,14 +11,15 @@ import {
   Put,
 } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
+import { Can } from '@nestjs/authorization';
 import { z } from 'zod';
 
 import { AlreadyExistsDomainException } from '@/package/shared/lib/exception/already-exists-domain.exception.js';
 import { ConflictDomainException } from '@/package/shared/lib/exception/conflict-domain.exception.js';
 import { NotFoundDomainException } from '@/package/shared/lib/exception/not-found-domain.exception.js';
 import { ZodValidationPipe } from '@/package/shared/lib/http/zod-validation.pipe.js';
-import { Roles } from '@/package/shared/module/auth/roles.js';
 import type { UserPayload } from '@/package/shared/module/auth/user-payload.js';
+import { WorkforcePolicy } from '@/package/workforce/workforce.policy.js';
 
 import { CreateStaffUseCase } from './create-staff.use-case.js';
 import { DeleteStaffUseCase } from './delete-staff.use-case.js';
@@ -57,6 +58,7 @@ export class StaffController {
     private updateStaff: UpdateStaffUseCase,
   ) {}
 
+  @Can.Anyone()
   @Get()
   async get(@CurrentUser() user: UserPayload) {
     const { staff } = await this.fetchStaff.handle({
@@ -66,6 +68,7 @@ export class StaffController {
     return { staff: staff.map(present) };
   }
 
+  @Can.Anyone()
   @Get(':id')
   async getById(@CurrentUser() user: UserPayload, @Param('id') id: string) {
     try {
@@ -84,7 +87,7 @@ export class StaffController {
     }
   }
 
-  @Roles('administrator')
+  @Can(WorkforcePolicy, 'write')
   @Post()
   async create(
     @CurrentUser() user: UserPayload,
@@ -110,7 +113,7 @@ export class StaffController {
     }
   }
 
-  @Roles('administrator')
+  @Can(WorkforcePolicy, 'write')
   @Put(':id')
   async update(
     @CurrentUser() user: UserPayload,
@@ -138,7 +141,7 @@ export class StaffController {
     }
   }
 
-  @Roles('administrator')
+  @Can(WorkforcePolicy, 'write')
   @Delete(':id')
   @HttpCode(204)
   async delete(@CurrentUser() user: UserPayload, @Param('id') id: string) {
