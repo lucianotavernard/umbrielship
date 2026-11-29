@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+import {
+  InMemoryMailTransport,
+  type MailMessage,
+  type MailTransportResult,
+} from '@nestjs/mail';
 import type { TestingModule } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -28,6 +33,14 @@ const plainCredentials = (commands: string[]) =>
     .map((command) =>
       Buffer.from(command.split(' ')[2], 'base64').toString('utf8'),
     );
+
+// Takes 200 ms to accept each mail, as a slow SMTP server does.
+class SlowTransport extends InMemoryMailTransport {
+  override async send(message: MailMessage): Promise<MailTransportResult> {
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    return super.send(message);
+  }
+}
 
 let server: FakeSmtpServer;
 let port: number;
@@ -93,12 +106,21 @@ describe('MailModule', () => {
       );
     }
 
+    // localhost, the MAIL_HOST of api/.env.example, is loopback too.
+    const named = await boot({
+      MAIL_HOST: 'localhost',
+      MAIL_PORT: String(port),
+    });
+    await named.deliver(input, open());
+    expect(server.sessions).toHaveLength(3);
+    expect(server.sessions[2].messages).toHaveLength(1);
+
     // 127.1 reaches the same server but is no loopback name: STARTTLS is required, so nothing is sent.
     const remote = await boot({ MAIL_HOST: '127.1', MAIL_PORT: String(port) });
     const error = await remote.deliver(input, open()).catch((e) => e);
     expect(error).toBeInstanceOf(InvitationDeliveryRejected);
-    expect(server.sessions).toHaveLength(3);
-    const refused = server.sessions[2];
+    expect(server.sessions).toHaveLength(4);
+    const refused = server.sessions[3];
     expect(refused.commands.some((c) => /^EHLO /i.test(c))).toBe(true);
     expect(refused.commands.some((c) => c.startsWith('MAIL FROM'))).toBe(false);
     expect(refused.messages).toHaveLength(0);
@@ -135,5 +157,22 @@ describe('MailModule', () => {
       expect(session.commands.some((c) => /^AUTH/i.test(c))).toBe(false);
       expect(session.messages).toHaveLength(1);
     }
+  });
+  it('mail C24 lets a send in flight finish before the mail module closes', async () => {
+    const slow = new SlowTransport();
+    const { moduleRef, delivery } = await bootMail({ transport: slow });
+    let delivered = false;
+
+    const sending = delivery.deliver(input, open()).then(() => {
+      delivered = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(slow.mails).toHaveLength(0);
+
+    // What SIGTERM runs once main.ts enables the shutdown hooks.
+    await moduleRef.close();
+    expect(slow.mails).toHaveLength(1);
+    expect(delivered).toBe(true);
+    await sending;
   });
 });
