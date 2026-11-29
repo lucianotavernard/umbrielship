@@ -918,7 +918,7 @@ describe('acme layout', () => {
   });
   it('mail C13 imports @nestjs/mail only from the mail module, the Invitation delivery and its mail', () => {
     const importers = sources(srcRoot).filter((file) =>
-      read(file).includes("'@nestjs/mail'"),
+      /['"]@nestjs\/mail['"]/.test(read(file)),
     );
     expect(
       importers
