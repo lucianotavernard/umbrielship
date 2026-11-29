@@ -34,21 +34,22 @@ export class EmailInvitationDelivery implements InvitationDelivery {
       // The caller's own abort reason goes back as it is.
       if (signal.aborted && error === signal.reason) throw error;
 
-      throw deliveryError(error);
+      throw deliveryError(error, email);
     }
   }
 }
 
 // The use case logs the message. A refused recipient or an invalid message names the address in
-// its own message, so those are described by their codes; a connection or timeout failure names
-// only the SMTP server, so its message stays for whoever fixes the settings.
-function deliveryError(error: unknown): Error {
+// its own message, so those are described by their codes. A connection or timeout failure keeps
+// its message for whoever fixes the settings, without any address: a malformed reply line is
+// quoted into it, and the server may name the recipient there.
+function deliveryError(error: unknown, recipient: string): Error {
   if (!(error instanceof MailError)) {
     const kind = error instanceof Error ? error.name : typeof error;
     return new Error(`Mail delivery failed: ${kind}`, { cause: error });
   }
 
-  const reason = [error.name, ...details(error)]
+  const reason = [error.name, ...details(error, recipient)]
     .filter((part) => part !== undefined && part !== '')
     .join(' ');
 
@@ -57,7 +58,10 @@ function deliveryError(error: unknown): Error {
     : new Error(reason, { cause: error });
 }
 
-function details(error: MailError): (string | number | undefined)[] {
+function details(
+  error: MailError,
+  recipient: string,
+): (string | number | undefined)[] {
   if (error instanceof MailSmtpError) {
     return [error.code, error.enhancedCode, error.command];
   }
@@ -66,7 +70,16 @@ function details(error: MailError): (string | number | undefined)[] {
     error instanceof MailConnectionError ||
     error instanceof MailTimeoutError
   ) {
-    return [error.message];
+    return [withoutAddresses(error.message, recipient)];
   }
   return [error.code];
+}
+
+const ADDRESS = /[^\s<>"'()\\]+@[^\s<>"'()\\]+/g;
+
+function withoutAddresses(message: string, recipient: string): string {
+  const escaped = recipient.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return message
+    .replace(new RegExp(escaped, 'gi'), '<address>')
+    .replace(ADDRESS, '<address>');
 }
