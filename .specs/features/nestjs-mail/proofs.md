@@ -1,6 +1,6 @@
 # nestjs-mail proofs
 
-**HEAD**: d03ba5b
+**HEAD**: 0f95ac4
 **Tree**: clean
 **Shell**: /bin/sh
 **Result**: 34 pass, 0 fail
@@ -47,9 +47,9 @@
 `Run api` - exit 0
 
 ```
- ✓ src/package/work-order/__test__/work-order.policy.spec.ts > WorkOrderPolicy > authorization C20 WorkOrderPolicy abilities allow only their Roles 5ms
- ✓ src/package/work-order/__test__/work-order.policy.spec.ts > WorkOrderPolicy > authorization C15 reads whether a raw body names a Responsável without throwing 1ms
- ✓ src/package/identity/user/__test__/fetch-users.use-case.spec.ts > FetchUsersUseCase > [C61] returns only the Users with no Membership in the Organization, paged, with the total 3ms
+ ✓ src/package/identity/auth/__test__/authenticate-user.use-case.spec.ts > AuthenticateUserUseCase > [C15] returns an access token encrypted from { sub: user id } 0ms
+ ✓ src/package/work-order/__test__/work-order.facade.spec.ts > WorkOrderFacade > organization-list C9 has no records for an Organization with no WorkOrder and no template 2ms
+ ✓ src/package/work-order/__test__/work-order.facade.spec.ts > WorkOrderFacade > organization-list C9 has records for a WorkOrder or an inspection template of the Organization 0ms
  ✓ src/package/identity/invitation/__test__/invitation.repository.spec.ts > PrismaInvitationsRepository > mail C10 writes the delivery record it is given 2ms
  ✓ src/package/identity/invitation/__test__/invitation.repository.spec.ts > PrismaInvitationsRepository > mail C11 requeues a failed or delivered delivery with zero attempts 0ms
  ✓ src/package/customer/__test__/customer.policy.spec.ts > CustomerPolicy > authorization C20 CustomerPolicy write allows an administrator and an operator only 1ms
@@ -57,11 +57,11 @@
 
  Test Files  110 passed (110)
       Tests  474 passed (474)
-   Start at  21:00:18
-   Duration  3.41s (transform 7.68s, setup 0ms, import 39.80s, tests 5.61s, environment 11ms)
+   Start at  21:03:00
+   Duration  3.45s (transform 8.10s, setup 0ms, import 40.51s, tests 5.41s, environment 13ms)
 
-[Nest] 2520239  - 28/11/2026, 21:00:20   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"dest","invitationId":"5ae499e1-224a-4dd2-b36d-5baf3e08e92d","message":"redis down"}
-[Nest] 2520754  - 28/11/2026, 21:00:21   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"organization","invitationId":"a785773d-9e0d-4d7a-9fb1-5f82992b07f9","message":"redis down"}
+[Nest] 2528329  - 28/11/2026, 21:03:02   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"dest","invitationId":"973a324a-6933-4039-b6b6-c1fc7821e496","message":"redis down"}
+[Nest] 2528453  - 28/11/2026, 21:03:02   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"organization","invitationId":"f4e6f41d-4949-4bef-bfae-639d44effe21","message":"redis down"}
 ```
 
 `bash api/test/smoke/api-smoke.sh` - exit 0
@@ -102,11 +102,11 @@ smoke: all checks passed
 
  Test Files  110 passed (110)
       Tests  474 passed (474)
-   Start at  21:00:42
-   Duration  3.42s (transform 8.17s, setup 0ms, import 40.41s, tests 5.37s, environment 12ms)
+   Start at  21:03:23
+   Duration  3.49s (transform 7.97s, setup 0ms, import 40.72s, tests 5.38s, environment 11ms)
 
-[Nest] 2523294  - 28/11/2026, 21:00:43   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"dest","invitationId":"18c3cfa8-2412-4ee6-afed-881dde07cc36","message":"redis down"}
-[Nest] 2523410  - 28/11/2026, 21:00:44   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"organization","invitationId":"7ea44f8e-ff29-4e4f-b0a4-97a18d2050c4","message":"redis down"}
+[Nest] 2531325  - 28/11/2026, 21:03:24   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"dest","invitationId":"3f4d9415-5843-41fe-b91a-fa9527851b96","message":"redis down"}
+[Nest] 2531585  - 28/11/2026, 21:03:25   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"organization","invitationId":"a4b893a1-2511-437a-8b58-e7678eb9af7b","message":"redis down"}
 ```
 
 `bash api/test/smoke/boot-smoke.sh` - exit 0
@@ -119,11 +119,11 @@ smoke: all checks passed
   ok   prod: work order (201)
   ok   prod: service (201)
   ok   prod: upload image (201)
-  ok   prod: GET /uploads/work-order-service-images/900d0193-adc6-4320-8558-4efafad14da3.png (200)
+  ok   prod: GET /uploads/work-order-service-images/4bfe01af-a055-47ff-ad6d-c39ab7e53276.png (200)
   ok   prod: served bytes (PNG-S3)
 npm run start:dev
   ok   dev: /me without token (401)
-  ok   dev: GET /uploads/work-order-service-images/900d0193-adc6-4320-8558-4efafad14da3.png (200)
+  ok   dev: GET /uploads/work-order-service-images/4bfe01af-a055-47ff-ad6d-c39ab7e53276.png (200)
   ok   dev: served bytes (PNG-S3)
 
 boot-smoke: all checks passed
