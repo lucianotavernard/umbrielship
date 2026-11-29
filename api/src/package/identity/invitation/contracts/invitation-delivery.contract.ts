@@ -18,10 +18,7 @@ export type InvitationDeliveryOptions = {
 // Sending the same Invitation again cannot succeed, such as an address the server refuses: the
 // delivery fails at once instead of waiting for the next attempt.
 export class InvitationDeliveryRejected extends Error {
-  constructor(message: string, options?: { cause?: unknown }) {
-    super(message, options);
-    this.name = 'InvitationDeliveryRejected';
-  }
+  override name = 'InvitationDeliveryRejected';
 }
 
 export abstract class InvitationDelivery {

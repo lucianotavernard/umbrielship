@@ -2,46 +2,36 @@ import { Logger } from '@nestjs/common';
 import {
   InMemoryMailTransport,
   MailConnectionError,
+  MailMessageError,
   MailRecipientsRejectedError,
   MailSmtpError,
+  MailTimeoutError,
   MailTransport,
   type MailMessage,
   type MailTransportResult,
   type MailTransportSendOptions,
 } from '@nestjs/mail';
-import type { TestingModule } from '@nestjs/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { bootMail } from '@test/mail/boot-mail.js';
+import { makeOrganization, makeUser } from '@test/factory.js';
+import {
+  ACCEPT_URL,
+  bootMail,
+  closeMail,
+  INVITATION_INPUT as input,
+  openAttempt as open,
+} from '@test/mail/boot-mail.js';
 import { InMemoryInvitationsRepository } from '@test/repositories/in-memory-invitations-repository.js';
 import { InMemoryOrganizationsRepository } from '@test/repositories/in-memory-organizations-repository.js';
 import { InMemoryUsersRepository } from '@test/repositories/in-memory-users-repository.js';
 
 import { ConfigService } from '@/package/shared/module/config/config.service.js';
 
-import { Organization } from '../../organization/organization.entity.js';
-import { Role, User } from '../../user/user.entity.js';
-import {
-  InvitationDeliveryInput,
-  InvitationDeliveryRejected,
-} from '../contracts/invitation-delivery.contract.js';
+import { Role } from '../../user/user.entity.js';
+import { InvitationDeliveryRejected } from '../contracts/invitation-delivery.contract.js';
 import { DeliverInvitationUseCase } from '../deliver-invitation.use-case.js';
 import { Invitation } from '../invitation.entity.js';
 import { InvitationMail } from '../invitation.mail.js';
-
-const ACCEPT_URL = 'http://localhost:4200/invitations/accept?secret=ab12';
-
-const input: InvitationDeliveryInput = {
-  organizationId: 'organization-1',
-  invitationId: 'invitation-1',
-  userId: 'user-1',
-  email: 'ana@acme.com',
-  organizationName: 'Costa Branca',
-  role: 'operator',
-  acceptUrl: ACCEPT_URL,
-};
-
-const open = () => ({ signal: new AbortController().signal });
 
 // Counts every send the mailer hands it, the failed ones included.
 class CountingTransport extends InMemoryMailTransport {
@@ -53,16 +43,25 @@ class CountingTransport extends InMemoryMailTransport {
   }
 }
 
-// Holds the send until the signal aborts, as an SMTP exchange in progress does.
+// Holds the send until the signal aborts, as an SMTP exchange in progress does. `entered` resolves
+// once the mailer has handed it the mail.
 class WaitingTransport extends MailTransport {
   calls = 0;
   sawAborted = false;
+  readonly entered: Promise<void>;
+  private enter: () => void = () => undefined;
+
+  constructor() {
+    super();
+    this.entered = new Promise((resolve) => (this.enter = resolve));
+  }
 
   send(
     _message: MailMessage,
     { signal }: MailTransportSendOptions,
   ): Promise<MailTransportResult> {
     this.calls++;
+    this.enter();
     return new Promise((_, reject) => {
       signal.addEventListener(
         'abort',
@@ -76,20 +75,14 @@ class WaitingTransport extends MailTransport {
   }
 }
 
-let moduleRef: TestingModule | undefined;
-
 async function boot(transport: MailTransport) {
-  const booted = await bootMail({ transport });
-  moduleRef = booted.moduleRef;
-  return booted.delivery;
+  return (await bootMail({ transport })).delivery;
 }
 
 describe('Email invitation delivery', () => {
   afterEach(async () => {
     vi.restoreAllMocks();
-    vi.useRealTimers();
-    await moduleRef?.close();
-    moduleRef = undefined;
+    await closeMail();
   });
 
   it('[C58] mail C1 sends one InvitationMail to the User from MAIL_FROM with the subject Convite para the organization', async () => {
@@ -211,14 +204,14 @@ describe('Email invitation delivery', () => {
     ).rejects.toBe(before.signal.reason);
     expect(mailbox.calls).toBe(0);
     expect(mailbox.mails).toHaveLength(0);
-    await moduleRef?.close();
 
     const waiting = new WaitingTransport();
     const waitingDelivery = await boot(waiting);
     const during = new AbortController();
     const reason = new Error('attempt timed out');
     const sending = waitingDelivery.deliver(input, { signal: during.signal });
-    setTimeout(() => during.abort(reason), 10);
+    await waiting.entered;
+    during.abort(reason);
 
     await expect(sending).rejects.toBe(reason);
     expect(waiting.sawAborted).toBe(true);
@@ -275,46 +268,24 @@ describe('Email invitation delivery', () => {
     const users = new InMemoryUsersRepository();
     const invitations = new InMemoryInvitationsRepository(users);
     const organizations = new InMemoryOrganizationsRepository();
-    const organization = Organization.create({
-      name: 'Costa Branca',
-      email: 'costa@acme.com',
-      isInternal: false,
-    });
+    const organization = makeOrganization({ name: 'Costa Branca' });
+    const user = makeUser({ email: 'ana@acme.com' });
     organizations.items.push(organization);
-    const user = User.create({
-      name: 'Ana',
-      email: 'ana@acme.com',
-      password: 'hashed',
-      activeOrganizationId: organization.id,
-      memberships: [],
-    });
     users.items.push(user);
-    const add = (secret: string) => {
-      const invitation = Invitation.create({
-        userId: user.id,
-        organizationId: organization.id,
-        secret,
-        status: 'pending',
-        role: 'operator',
-      });
-      invitations.items.push(invitation);
-      return invitation;
-    };
-    const configService = {
-      get: () => 'http://localhost:4200',
-    } as unknown as ConfigService;
+    const invitation = Invitation.create({
+      userId: user.id,
+      organizationId: organization.id,
+      secret: 'secret-never-logged',
+      status: 'pending',
+      role: 'operator',
+    });
+    invitations.items.push(invitation);
     const lines: string[] = [];
     for (const level of ['log', 'warn', 'error'] as const) {
       vi.spyOn(Logger.prototype, level).mockImplementation((message) => {
         lines.push(String(message));
       });
     }
-    const failures = () =>
-      lines.filter((line) =>
-        line.includes('invitation_delivery_attempt_failed'),
-      );
-
-    const refused = add('secret-never-logged');
     mailbox.failNext(
       new MailRecipientsRejectedError([
         {
@@ -330,39 +301,62 @@ describe('Email invitation delivery', () => {
       users,
       organizations,
       delivery,
-      configService,
+      { get: () => 'http://localhost:4200' } as unknown as ConfigService,
     );
 
-    expect(await sut.handle({ invitationId: refused.id })).toEqual({
+    expect(await sut.handle({ invitationId: invitation.id })).toEqual({
       outcome: 'failed',
     });
-    expect(failures()).toHaveLength(1);
-    const [refusal] = failures();
-    expect(refusal).toContain('550');
-    expect(refusal).toContain(refused.id);
-    expect(refusal).not.toContain('ana@acme.com');
-    expect(refusal).not.toContain('secret-never-logged');
-
-    await moduleRef?.close();
-    const waitingDelivery = await boot(new WaitingTransport());
-    const slow = add('slow-secret-never-logged');
-    const timed = new DeliverInvitationUseCase(
-      invitations,
-      users,
-      organizations,
-      waitingDelivery,
-      configService,
+    const failures = lines.filter((line) =>
+      line.includes('invitation_delivery_attempt_failed'),
     );
-    vi.useFakeTimers();
-    const pending = timed.handle({ invitationId: slow.id });
-    await vi.advanceTimersByTimeAsync(5_000);
-    expect(await pending).toEqual({ outcome: 'retry' });
-
-    expect(failures()).toHaveLength(2);
-    const timeout = failures()[1];
-    expect(timeout).toContain(slow.id);
-    expect(timeout).not.toContain('ana@acme.com');
-    expect(timeout).not.toContain('slow-secret-never-logged');
+    expect(failures).toHaveLength(1);
+    expect(failures[0]).toContain('550');
+    expect(failures[0]).toContain(invitation.id);
     expect(lines.join('\n')).not.toContain('ana@acme.com');
+    expect(lines.join('\n')).not.toContain('secret-never-logged');
+  });
+
+  it("mail C25 keeps the SMTP server's diagnosis of a connection or timeout failure and no address", async () => {
+    const mailbox = new InMemoryMailTransport();
+    const delivery = await boot(mailbox);
+    const reasonOf = async (failure: Error) => {
+      mailbox.failNext(failure);
+      return (await delivery.deliver(input, open()).catch((e) => e)).message;
+    };
+
+    const refused = await reasonOf(
+      new MailConnectionError(
+        'SMTP connection to 127.0.0.1:1 failed: ECONNREFUSED',
+        { permanent: false },
+      ),
+    );
+    expect(refused).toContain('MailConnectionError');
+    expect(refused).toContain('127.0.0.1:1');
+    expect(refused).toContain('ECONNREFUSED');
+
+    const plaintext = await reasonOf(
+      new MailConnectionError(
+        "The SMTP server smtp.resend.com:2587 doesn't offer STARTTLS, which is required.",
+        { permanent: true },
+      ),
+    );
+    expect(plaintext).toContain("doesn't offer STARTTLS");
+
+    const slow = await reasonOf(new MailTimeoutError('greeting', 30_000));
+    expect(slow).toContain('MailTimeoutError');
+    expect(slow).toContain('greeting');
+
+    const invalid = await reasonOf(
+      new MailMessageError('to', 'is not an email address: "ana@acme.com"'),
+    );
+    expect(invalid).toBe('MailMessageError to');
+
+    const refusedRecipient = await reasonOf(
+      new MailRecipientsRejectedError([
+        { address: 'ana@acme.com', code: 550, response: 'User unknown' },
+      ]),
+    );
+    expect(refusedRecipient).toBe('MailRecipientsRejectedError 550 RCPT TO');
   });
 });

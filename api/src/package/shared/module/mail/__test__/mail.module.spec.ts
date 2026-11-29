@@ -6,26 +6,17 @@ import {
   type MailMessage,
   type MailTransportResult,
 } from '@nestjs/mail';
-import type { TestingModule } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { InvitationDeliveryRejected } from '@/package/identity/invitation/contracts/invitation-delivery.contract.js';
-import type { InvitationDeliveryInput } from '@/package/identity/invitation/contracts/invitation-delivery.contract.js';
 
-import { bootMail } from '@test/mail/boot-mail.js';
+import {
+  bootMail,
+  closeMail,
+  INVITATION_INPUT as input,
+  openAttempt as open,
+} from '@test/mail/boot-mail.js';
 import { FakeSmtpServer } from '@test/mail/fake-smtp-server.js';
-
-const input: InvitationDeliveryInput = {
-  organizationId: 'organization-1',
-  invitationId: 'invitation-1',
-  userId: 'user-1',
-  email: 'ana@acme.com',
-  organizationName: 'Costa Branca',
-  role: 'operator',
-  acceptUrl: 'http://localhost:4200/invitations/accept?secret=ab12',
-};
-
-const open = () => ({ signal: new AbortController().signal });
 
 const plainCredentials = (commands: string[]) =>
   commands
@@ -34,33 +25,45 @@ const plainCredentials = (commands: string[]) =>
       Buffer.from(command.split(' ')[2], 'base64').toString('utf8'),
     );
 
-// Takes 200 ms to accept each mail, as a slow SMTP server does.
-class SlowTransport extends InMemoryMailTransport {
+// Holds each mail until release(), as a slow SMTP server does. `entered` resolves once the mailer
+// has handed it the mail.
+class HeldTransport extends InMemoryMailTransport {
+  readonly entered: Promise<void>;
+  private enter: () => void = () => undefined;
+  private open: () => void = () => undefined;
+  private readonly held = new Promise<void>((resolve) => (this.open = resolve));
+
+  constructor() {
+    super();
+    this.entered = new Promise((resolve) => (this.enter = resolve));
+  }
+
+  release() {
+    this.open();
+  }
+
   override async send(message: MailMessage): Promise<MailTransportResult> {
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    this.enter();
+    await this.held;
     return super.send(message);
   }
 }
 
 let server: FakeSmtpServer;
 let port: number;
-let modules: TestingModule[];
 
 async function boot(env: Record<string, string>) {
-  const booted = await bootMail({ env });
-  modules.push(booted.moduleRef);
-  return booted.delivery;
+  return (await bootMail({ env })).delivery;
 }
 
 describe('MailModule', () => {
   beforeEach(async () => {
     server = new FakeSmtpServer();
     port = await server.start();
-    modules = [];
   });
 
   afterEach(async () => {
-    for (const moduleRef of modules) await moduleRef.close();
+    await closeMail();
     await server.stop();
   });
 
@@ -159,19 +162,27 @@ describe('MailModule', () => {
     }
   });
   it('mail C24 lets a send in flight finish before the mail module closes', async () => {
-    const slow = new SlowTransport();
-    const { moduleRef, delivery } = await bootMail({ transport: slow });
+    const held = new HeldTransport();
+    const { moduleRef, delivery } = await bootMail({ transport: held });
     let delivered = false;
+    let closed = false;
 
     const sending = delivery.deliver(input, open()).then(() => {
       delivered = true;
     });
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(slow.mails).toHaveLength(0);
+    await held.entered;
 
     // What SIGTERM runs once main.ts enables the shutdown hooks.
-    await moduleRef.close();
-    expect(slow.mails).toHaveLength(1);
+    const closing = moduleRef.close().then(() => {
+      closed = true;
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(closed).toBe(false);
+    expect(held.mails).toHaveLength(0);
+
+    held.release();
+    await closing;
+    expect(held.mails).toHaveLength(1);
     expect(delivered).toBe(true);
     await sending;
   });

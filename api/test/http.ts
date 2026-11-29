@@ -12,8 +12,9 @@ import { ConfigModule } from '@/package/shared/module/config/config.module.js';
 import { WorkOrderPolicy } from '@/package/work-order/work-order.policy.js';
 import { WorkforcePolicy } from '@/package/workforce/workforce.policy.js';
 
-// 32 bytes, the least @nestjs/authentication accepts for HS256.
-export const HTTP_JWT_SECRET = 'http-spec-secret-of-32-bytes-min';
+import { TEST_ENV, TEST_JWT_SECRET } from './env.js';
+
+export const HTTP_JWT_SECRET = TEST_JWT_SECRET;
 
 // Boots controllers behind the real AuthenticationGuard and AuthorizationGuard and the four context
 // policies, with no database.
@@ -35,19 +36,7 @@ export async function bootHttp({
   sign: (sub: string) => string;
   issue: (sub: string) => Promise<string>;
 }> {
-  Object.assign(process.env, {
-    NODE_ENV: 'test',
-    PORT: '3333',
-    JWT_SECRET: HTTP_JWT_SECRET,
-    JWT_EXPIRATION_IN: '1h',
-    DATABASE_URL: 'postgresql://user:pass@localhost:5432/test',
-    REDIS_URL: 'redis://localhost:6379',
-    WEB_ORIGIN: 'http://localhost:4200',
-    MAIL_HOST: 'localhost',
-    MAIL_PORT: '1025',
-    MAIL_FROM: 'test@example.com',
-    ...env,
-  });
+  Object.assign(process.env, TEST_ENV, env);
 
   const moduleRef = await Test.createTestingModule({
     imports: [ConfigModule, AuthModule],

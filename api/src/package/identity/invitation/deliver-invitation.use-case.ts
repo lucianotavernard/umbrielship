@@ -79,11 +79,8 @@ export class DeliverInvitationUseCase {
       attempt: attempts,
     });
 
-    // Aborted with the timeout, so the delivery stops sending instead of finishing unwatched.
-    const attempt = new AbortController();
     try {
-      await this.withTimeout(
-        attempt,
+      await this.withTimeout((signal) =>
         this.invitationDelivery.deliver(
           {
             organizationId: invitation.organizationId,
@@ -94,7 +91,7 @@ export class DeliverInvitationUseCase {
             role: invitation.role,
             acceptUrl: this.acceptUrl(invitation.secret),
           },
-          { signal: attempt.signal },
+          { signal },
         ),
       );
     } catch (error) {
@@ -139,12 +136,12 @@ export class DeliverInvitationUseCase {
     return `${origin}/invitations/accept?secret=${encodeURIComponent(secret)}`;
   }
 
-  // One timer aborts the attempt and fails the race, which still ends an attempt whose delivery
-  // ignores the signal.
+  // One timer aborts the delivery, so it stops sending instead of finishing unwatched, and fails
+  // the race, which still ends an attempt whose delivery ignores the signal.
   private async withTimeout(
-    attempt: AbortController,
-    delivery: Promise<void>,
+    deliver: (signal: AbortSignal) => Promise<void>,
   ): Promise<void> {
+    const attempt = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
@@ -155,7 +152,7 @@ export class DeliverInvitationUseCase {
     });
 
     try {
-      await Promise.race([delivery, timeout]);
+      await Promise.race([deliver(attempt.signal), timeout]);
     } finally {
       clearTimeout(timer);
     }
