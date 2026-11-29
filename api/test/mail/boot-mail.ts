@@ -1,30 +1,36 @@
 import { MailTransport } from '@nestjs/mail';
 import { Test, type TestingModule } from '@nestjs/testing';
 
+import type { InvitationDeliveryInput } from '@/package/identity/invitation/contracts/invitation-delivery.contract.js';
 import { EmailInvitationDelivery } from '@/package/identity/invitation/email-invitation-delivery.js';
 import { InvitationMail } from '@/package/identity/invitation/invitation.mail.js';
 import { MailModule } from '@/package/shared/module/mail/mail.module.js';
 
-// The environment the configuration validates, with the mail settings of the local Mailpit.
-export const MAIL_TEST_ENV: Record<string, string> = {
-  NODE_ENV: 'test',
-  PORT: '3333',
-  JWT_SECRET: 'mail-spec-secret-of-32-bytes-min',
-  JWT_EXPIRATION_IN: '1h',
-  DATABASE_URL: 'postgresql://user:pass@localhost:5432/test',
-  REDIS_URL: 'redis://localhost:6379',
-  WEB_ORIGIN: 'http://localhost:4200',
-  MAIL_HOST: 'localhost',
-  MAIL_PORT: '1025',
-  MAIL_FROM: 'no-reply@mareos.local',
-  // Empty reads as unset, so no credentials leak in from the shell.
-  MAIL_USER: '',
-  MAIL_PASS: '',
+import { TEST_ENV } from '../env.js';
+
+export const ACCEPT_URL =
+  'http://localhost:4200/invitations/accept?secret=ab12';
+
+// What DeliverInvitationUseCase hands the delivery for Ana's Invitation to Costa Branca.
+export const INVITATION_INPUT: InvitationDeliveryInput = {
+  organizationId: 'organization-1',
+  invitationId: 'invitation-1',
+  userId: 'user-1',
+  email: 'ana@acme.com',
+  organizationName: 'Costa Branca',
+  role: 'operator',
+  acceptUrl: ACCEPT_URL,
 };
+
+// The options of an attempt nobody aborts.
+export const openAttempt = () => ({ signal: new AbortController().signal });
+
+const booted: TestingModule[] = [];
 
 // Boots the application's MailModule with the Invitation delivery and its mail. With `transport`,
 // the SMTP transport is replaced (InMemoryMailTransport in most specs); without it the real
-// SmtpTransport sends to MAIL_HOST:MAIL_PORT. `env` overrides MAIL_TEST_ENV.
+// SmtpTransport sends to MAIL_HOST:MAIL_PORT. `env` overrides TEST_ENV. closeMail() closes every
+// module booted since the last call.
 export async function bootMail({
   env = {},
   transport,
@@ -35,7 +41,8 @@ export async function bootMail({
   moduleRef: TestingModule;
   delivery: EmailInvitationDelivery;
 }> {
-  Object.assign(process.env, MAIL_TEST_ENV, env);
+  // Empty reads as unset, so no credentials leak in from the shell.
+  Object.assign(process.env, TEST_ENV, { MAIL_USER: '', MAIL_PASS: '' }, env);
 
   let builder = Test.createTestingModule({
     imports: [MailModule],
@@ -46,7 +53,12 @@ export async function bootMail({
   }
 
   const moduleRef = await builder.compile();
+  booted.push(moduleRef);
   await moduleRef.init();
 
   return { moduleRef, delivery: moduleRef.get(EmailInvitationDelivery) };
+}
+
+export async function closeMail(): Promise<void> {
+  for (const moduleRef of booted.splice(0)) await moduleRef.close();
 }

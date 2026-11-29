@@ -1,5 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { MailError, Mailer } from '@nestjs/mail';
+import {
+  MailConnectionError,
+  MailError,
+  Mailer,
+  MailMessageError,
+  MailSmtpError,
+  MailTimeoutError,
+} from '@nestjs/mail';
 
 import {
   InvitationDelivery,
@@ -32,30 +39,34 @@ export class EmailInvitationDelivery implements InvitationDelivery {
   }
 }
 
-// The use case logs the message, so it is built from the error's kind and codes: a mail error's
-// own message may name the recipient (a refused RCPT TO lists the address).
+// The use case logs the message. A refused recipient or an invalid message names the address in
+// its own message, so those are described by their codes; a connection or timeout failure names
+// only the SMTP server, so its message stays for whoever fixes the settings.
 function deliveryError(error: unknown): Error {
   if (!(error instanceof MailError)) {
     const kind = error instanceof Error ? error.name : typeof error;
     return new Error(`Mail delivery failed: ${kind}`, { cause: error });
   }
 
-  const { command, enhancedCode, phase } = error as MailError & {
-    command?: unknown;
-    enhancedCode?: unknown;
-    phase?: unknown;
-  };
-  const reason = [
-    error.name,
-    error.code,
-    enhancedCode,
-    typeof command === 'string' ? command : undefined,
-    typeof phase === 'string' ? phase : undefined,
-  ]
+  const reason = [error.name, ...details(error)]
     .filter((part) => part !== undefined && part !== '')
     .join(' ');
 
   return error.permanent
     ? new InvitationDeliveryRejected(reason, { cause: error })
     : new Error(reason, { cause: error });
+}
+
+function details(error: MailError): (string | number | undefined)[] {
+  if (error instanceof MailSmtpError) {
+    return [error.code, error.enhancedCode, error.command];
+  }
+  if (error instanceof MailMessageError) return [error.field];
+  if (
+    error instanceof MailConnectionError ||
+    error instanceof MailTimeoutError
+  ) {
+    return [error.message];
+  }
+  return [error.code];
 }

@@ -39,36 +39,29 @@ describe('ResendInvitationUseCase', () => {
     sut = new ResendInvitationUseCase(invitations, users, organizations, queue);
   });
 
-  it.each(['delivered', 'failed'] as const)(
-    '[C53] requeues a pending Invitation whose delivery is %s, keeping its secret',
-    async (deliveryStatus) => {
-      invitations.items.push(
-        make({
-          deliveryStatus,
-          deliveryAttempts: 3,
-          lastDeliveryFailureAt: new Date(),
-        }),
-      );
-
-      const { invitation } = await sut.handle({ invitationId: 'inv-1' });
-
-      expect(invitation.deliveryStatus).toBe('queued');
-      expect(invitations.items[0]).toMatchObject({
-        deliveryStatus: 'queued',
-        deliveryAttempts: 0,
-        lastDeliveryFailureAt: null,
-        secret: 's'.repeat(64),
-      });
-      expect(queue.enqueued).toEqual(['inv-1']);
-    },
-  );
-
-  it('mail C11 queues again an invitation that failed after a permanent refusal', async () => {
+  it.each([
+    [
+      '[C53] requeues a pending Invitation whose delivery is delivered, keeping its secret',
+      'delivered',
+      3,
+    ],
+    [
+      '[C53] requeues a pending Invitation whose delivery is failed, keeping its secret',
+      'failed',
+      3,
+    ],
+    // A permanent refusal fails the delivery after one attempt.
+    [
+      'mail C11 queues again an invitation that failed after a permanent refusal',
+      'failed',
+      1,
+    ],
+  ] as const)('%s', async (_title, deliveryStatus, deliveryAttempts) => {
     invitations.items.push(
       make({
-        deliveryStatus: 'failed',
-        deliveryAttempts: 1,
-        lastDeliveryFailureAt: new Date('2026-11-28T10:00:00Z'),
+        deliveryStatus,
+        deliveryAttempts,
+        lastDeliveryFailureAt: new Date(),
       }),
     );
 
@@ -79,6 +72,7 @@ describe('ResendInvitationUseCase', () => {
       deliveryStatus: 'queued',
       deliveryAttempts: 0,
       lastDeliveryFailureAt: null,
+      secret: 's'.repeat(64),
     });
     expect(queue.enqueued).toEqual(['inv-1']);
   });

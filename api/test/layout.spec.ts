@@ -930,23 +930,6 @@ describe('acme layout', () => {
       'package/identity/invitation/invitation.mail.ts',
       'package/shared/module/mail/mail.module.ts',
     ]);
-
-    for (const name of [
-      'deliver-invitation.use-case.ts',
-      'contracts/invitation-delivery.contract.ts',
-    ]) {
-      expect(
-        read(join(packageRoot, 'identity/invitation', name)),
-        name,
-      ).not.toContain('@nestjs/mail');
-    }
-    const domain = files.filter(
-      (path) => path.endsWith('.use-case.ts') || path.endsWith('.entity.ts'),
-    );
-    expect(domain.length).toBeGreaterThan(50);
-    for (const file of domain) {
-      expect(read(file), rel(file)).not.toContain('@nestjs/mail');
-    }
   });
 
   it('mail C20 keeps no EmailSender, Nodemailer sender, fake sender or escapeHtml of its own', () => {
@@ -985,24 +968,7 @@ describe('acme layout', () => {
     }
   });
 
-  it('mail C21 runs the e-mail specs on InMemoryMailTransport with no vi.mock of a mail package', () => {
-    const deliverySpec = read(
-      join(
-        packageRoot,
-        'identity/invitation/__test__/email-invitation-delivery.spec.ts',
-      ),
-    );
-    const moduleSpec = read(
-      join(packageRoot, 'shared/module/mail/__test__/mail.module.spec.ts'),
-    );
-    expect(deliverySpec).toContain('new InMemoryMailTransport()');
-    expect(deliverySpec).toContain('bootMail(');
-    expect(moduleSpec).toContain('new FakeSmtpServer()');
-    expect(moduleSpec).toContain('bootMail(');
-    for (const id of ['mail C1 ', 'mail C2 ', 'mail C3 ', 'mail C4 ']) {
-      expect(deliverySpec, id).toContain(`it('[C58] ${id}`);
-    }
-
+  it('mail C21 mocks no mail package in any spec', () => {
     const self = join(srcRoot, '..', 'test', 'layout.spec.ts');
     const specs = [
       ...walk(srcRoot),

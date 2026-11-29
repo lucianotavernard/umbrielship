@@ -247,6 +247,30 @@ describe('Deliver invitation', () => {
     });
   });
 
+  it('mail C12 logs a timed-out attempt by ids without the email or the secret', async () => {
+    vi.useFakeTimers();
+    const lines: string[] = [];
+    for (const level of ['log', 'warn', 'error'] as const) {
+      vi.spyOn(Logger.prototype, level).mockImplementation((message) => {
+        lines.push(String(message));
+      });
+    }
+    const invitation = addInvitation({ secret: 'secret-never-logged' });
+    delivery.next = () => new Promise(() => undefined);
+
+    const pending = sut.handle({ invitationId: invitation.id });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await pending).toEqual({ outcome: 'retry' });
+
+    const failures = lines.filter((line) =>
+      line.includes('invitation_delivery_attempt_failed'),
+    );
+    expect(failures).toHaveLength(1);
+    expect(failures[0]).toContain(invitation.id);
+    expect(lines.join('\n')).not.toContain('ana@acme.com');
+    expect(lines.join('\n')).not.toContain('secret-never-logged');
+  });
+
   it('mail C10 fails the delivery at once on InvitationDeliveryRejected', async () => {
     delivery.next = async () => {
       throw new InvitationDeliveryRejected('MailSmtpError 550 5.1.1 RCPT TO');

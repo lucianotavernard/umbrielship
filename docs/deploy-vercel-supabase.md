@@ -151,7 +151,7 @@ Banco em uso: `redis`, na região us-east-2 (Ohio, a mesma área do Render), pla
 O Mailpit é só de desenvolvimento. Em produção:
 
 - **No Render Free, use a porta 2587.** Serviços Free não conseguem enviar pelas portas 25, 465 e 587, e a porta 25 é bloqueada em todos os planos. A lista de portas bloqueadas na documentação do Render não inclui a 2587. Isso não foi testado no próprio Render.
-- `api/src/package/shared/module/mail/mail.module.ts` envia pelo `SmtpTransport` do `@nestjs/mail`, com os padrões de TLS do pacote. Fora de `localhost` (e de `127.x.x.x`), o STARTTLS é obrigatório: um servidor que não oferece STARTTLS é recusado, o convite fica com a entrega `failed`, e as credenciais nunca são enviadas sem criptografia. A 2587 do Resend é STARTTLS, então funciona sem mudar o código. Na porta 465 o TLS começa no primeiro byte; a 2465 não tem esse tratamento e não funciona sem mudança de código.
+- `api/src/package/shared/module/mail/mail.module.ts` envia pelo `SmtpTransport` do `@nestjs/mail`, com os padrões de TLS do pacote. Fora de `localhost` (e de `127.x.x.x`, `::1` e nomes terminados em `.localhost`), o STARTTLS é obrigatório: um servidor que não oferece STARTTLS é recusado, o convite fica com a entrega `failed`, e as credenciais nunca são enviadas sem criptografia. A 2587 do Resend é STARTTLS, então funciona sem mudar o código. Na porta 465 o TLS começa no primeiro byte; a 2465 não tem esse tratamento e não funciona sem mudança de código.
 - Resend: host `smtp.resend.com`, usuário `resend`, senha = sua API key. Portas STARTTLS: 25, 587 e 2587; TLS implícito: 465 e 2465. Se usar outro provedor, ele precisa aceitar STARTTLS numa porta que o Render Free não bloqueia.
 - Verifique no provedor o domínio do remetente (registros SPF/DKIM) e use esse domínio em `MAIL_FROM`.
 - O código só autentica quando `MAIL_USER` e `MAIL_PASS` estão os dois preenchidos.
@@ -178,7 +178,7 @@ O Mailpit é só de desenvolvimento. Em produção:
    | `MAIL_FROM` | `maréOS <no-reply@notificacoes.seudominio.com.br>` |
 
    - O endereço do `MAIL_FROM` tem de estar no domínio verificado. Se você verificou só o subdomínio, o remetente tem de ser do subdomínio. Fora do domínio, o Resend recusa o envio com erro 403.
-   - O validador da API aceita qualquer texto não vazio em `MAIL_FROM`, então o formato `Nome <email>` funciona.
+   - O `MAIL_FROM` precisa ser um endereço só, no formato `email` ou `Nome <email>`. A API confere o valor quando sobe e não inicia com um nome que tenha vírgula sem aspas, como `Ma, OS <no-reply@...>`; nesse caso, use `"Ma, OS" <no-reply@...>`.
    - Salve e faça um novo deploy, para a API ler os valores novos.
 6. **Teste das credenciais (opcional, da sua máquina).** Antes do deploy, dá para enviar um email de teste com o mesmo `SmtpTransport` do `@nestjs/mail` que a API usa (porta 2587, STARTTLS obrigatório). Em `api/`, rode o primeiro comando e cole a API key quando ele esperar (ela não aparece na tela nem fica no histórico):
 
@@ -196,7 +196,7 @@ O Mailpit é só de desenvolvimento. Em produção:
 7. **Teste no app.** Como Administrator interno, envie um convite para um email seu.
    - No log do Render deve aparecer `invitation_delivered`.
    - Na página *Emails* do Resend, o envio aparece com o status (`delivered`, `bounced` etc.).
-   - Se falhar, o log mostra `invitation_delivery_attempt_failed` com a mensagem do erro. A API tenta 3 vezes e depois marca o convite como `failed`. Corrigido o problema, reenvie na página de detalhe da organização ou por `POST /invitations/<id>/resend`.
+   - Se falhar, o log mostra `invitation_delivery_attempt_failed` com o motivo do erro: o código SMTP, ou a mensagem de conexão (host, porta, falta de STARTTLS). Um erro temporário (timeout, conexão recusada, resposta 4xx) é tentado 3 vezes antes de o convite virar `failed`; um erro permanente (resposta 5xx, servidor sem STARTTLS) marca o convite como `failed` na hora. Corrigido o problema, reenvie na página de detalhe da organização ou por `POST /invitations/<id>/resend`.
 
 **Sem domínio ainda:** o remetente de teste `onboarding@resend.dev` só envia para o email da sua conta no Resend. Para qualquer outro destinatário, o Resend responde `You can only send testing emails to your own email address`. Serve para um primeiro teste, mas convites para outras pessoas precisam do domínio verificado.
 
