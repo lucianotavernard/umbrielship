@@ -1,7 +1,7 @@
 # Mail on @nestjs/mail verification
 
-**Verdict**: FAIL
-**Proofs**: `proofs.md` at 6360a76
+**Verdict**: PASS
+**Proofs**: `proofs.md` at d03ba5b
 **Verifier**: independent sub-agent (author != verifier)
 
 ## Checks
@@ -26,12 +26,13 @@
 | C11 | `invitation.repository.spec.ts` `mail C11 requeues a failed or delivered delivery with zero attempts` | yes - asserts the conditional `where` (`in: ['delivered', 'failed']`) and the written values, and `false` on count 0 |
 | C11 | `invitation.http.spec.ts` `mail C11 answers 200 with deliveryStatus queued when an internal administrator resends a failed invitation` | yes |
 | C12 | `email-invitation-delivery.spec.ts` `mail C12 logs a refused recipient by ids without the email or the secret` | yes - through the real adapter and use case: refusal line holds `550` and the id, no email or secret; timeout line holds the id, no address; no logged line holds the email |
-| C13 | `layout.spec.ts` `mail C13 imports @nestjs/mail only from the mail module, the Invitation delivery and its mail` | partly - the use cases, entities and contract are checked for any `@nestjs/mail`, but the "only from" list matches only the single-quoted `'@nestjs/mail'` (finding) |
-| C14 | `mail.module.spec.ts` `mail C14 takes the package's TLS defaults, plaintext only on a loopback host` | yes - on `127.0.0.1` (plaintext, one session per mail) and `127.1` (no `MAIL FROM`, `InvitationDeliveryRejected`); AC 14's `localhost` is not run (finding) |
+| C13 | `layout.spec.ts` `mail C13 imports @nestjs/mail only from the mail module, the Invitation delivery and its mail` | yes (at `d2434f5`) - the importer list now matches `/['"]@nestjs\/mail['"]/` and must equal the three allowed non-spec files; the use cases, entities and contract are checked for any `@nestjs/mail` |
+| C14 | `mail.module.spec.ts` `mail C14 takes the package's TLS defaults, plaintext only on a loopback host` | yes (at `d2434f5`) - `127.0.0.1` (plaintext, one session per mail) and `localhost` (one message on the server, which never offers STARTTLS, so a non-loopback reading would reject) deliver; `127.1` gets no `MAIL FROM` and `InvitationDeliveryRejected` |
 | C15 | `mail.module.spec.ts` `mail C15 authenticates only when MAIL_USER and MAIL_PASS are both set` | yes - decodes `AUTH PLAIN` to `\0mailer\0mailer-password`; no `AUTH` with only `MAIL_USER` or with neither |
 | C16 | `git diff --exit-code 5cdef00 -- api/.env.example api/src/package/shared/module/config/shared.config.ts` | yes |
 | C17 | `platform.spec.ts` `mail C17 enables shutdown hooks between NestFactory.create and app.listen` | yes - source order and a single call |
-| C18 | `api-smoke.sh` step "SIGTERM ends the API within 10 s" | no - holds only "gone within 10 s"; it passes with `app.enableShutdownHooks()` removed (finding) |
+| C18 | `api-smoke.sh` step "SIGTERM ends the API within 10 s" | yes with C17 and C24 - alone it holds only "gone within 10 s" and passes with `app.enableShutdownHooks()` removed (round-1 finding, closed by C24) |
+| C24 | `mail.module.spec.ts` `mail C24 lets a send in flight finish before the mail module closes` | yes - 0 mails 20 ms in, 1 mail and `deliver()` resolved when `moduleRef.close()` resolves; a throwaway run with `Mailer.drain` stubbed out saw 0 mails and `deliver()` unresolved at close, so the test fails without the drain |
 | C19 | `platform.spec.ts` `mail C19 declares @nestjs/mail 0.0.2 exactly and no nodemailer package or import` | yes - the import regex reads single quotes only, but a `nodemailer` import of any form would fail `npm run build` with no package installed |
 | C20 | `layout.spec.ts` `mail C20 keeps no EmailSender, Nodemailer sender, fake sender or escapeHtml of its own` | yes |
 | C21 | `layout.spec.ts` `mail C21 runs the e-mail specs on InMemoryMailTransport with no vi.mock of a mail package` | yes |
@@ -55,4 +56,5 @@ Own examples run at HEAD as throwaway specs, then deleted. All held:
 - In the escaping and the derived text, `A &amp; B`, `<p>X</p>`, `&#39;quoted&#39;`, a 300-character name and `` `${x}` `` were escaped once in the HTML. Each still gave exactly three text lines, with the name as typed.
 - The HTML equals today's two paragraphs character for character.
 - In the timeout handling, a success at 4 999 ms is never aborted afterwards, and a rejection at 4 999 ms on attempt 2 gives `failed`/2. When a transport answers the abort with a permanent error, the attempt still reads `queued`/`retry`.
+- Round 2, at `d03ba5b`: C24's body with `Mailer.drain` stubbed out saw 0 mails and `deliver()` unresolved when `close()` resolved, so C24 fails if the module closes without draining. No new finding.
 - Two behaviours outside the criteria came from the package's `htmlToText`. A doubled space in the name collapses in the text. An `acceptUrl` that holds `&` would render as `URL (URL)`, which cannot happen today: the secret is hex and `WEB_ORIGIN` is an origin.

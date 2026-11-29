@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 72,
+  "next_id": 75,
   "lessons": [
     {
       "id": "L-001",
@@ -1290,6 +1290,60 @@
       ],
       "created": "2026-11-28T23:05:29Z",
       "last_seen": "2026-11-28T23:05:29Z"
+    },
+    {
+      "id": "L-072",
+      "key": "weak_test::a process exiting on sigterm does not prove shutdown hooks ran prove the drain by closing the module while an operation is in flight",
+      "text": "A process exiting on SIGTERM does not prove shutdown hooks ran; prove the drain by closing the module while an operation is in flight.",
+      "signal": "weak_test",
+      "scope": "api",
+      "status": "candidate",
+      "features": [
+        "nestjs-mail"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "checks.md C18 (api-smoke.sh SIGTERM step) (api)"
+      ],
+      "created": "2026-11-29T00:02:45Z",
+      "last_seen": "2026-11-29T00:02:45Z"
+    },
+    {
+      "id": "L-073",
+      "key": "weak_test::scan imports with a pattern that accepts both quote styles oxlint does not enforce quote style",
+      "text": "Scan imports with a pattern that accepts both quote styles; oxlint does not enforce quote style.",
+      "signal": "weak_test",
+      "scope": "api",
+      "status": "candidate",
+      "features": [
+        "nestjs-mail"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "test/layout.spec.ts mail C13 (api)"
+      ],
+      "created": "2026-11-29T00:02:45Z",
+      "last_seen": "2026-11-29T00:02:45Z"
+    },
+    {
+      "id": "L-074",
+      "key": "weak_test::prove every host example a criterion names including the development default in env example",
+      "text": "Prove every host example a criterion names, including the development default in .env.example.",
+      "signal": "weak_test",
+      "scope": "api",
+      "status": "candidate",
+      "features": [
+        "nestjs-mail"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "mail.module.spec.ts mail C14 (AC 14 localhost) (api)"
+      ],
+      "created": "2026-11-29T00:02:45Z",
+      "last_seen": "2026-11-29T00:02:45Z"
     }
   ]
 }

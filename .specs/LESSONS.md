@@ -438,6 +438,24 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: verification.md finding 2 (C12-C14 sent only valid bodies; C26 appended) (api)
 - last seen: 2026-11-28T23:05:29Z
 
+### L-072 - A process exiting on SIGTERM does not prove shutdown hooks ran; prove the drain by closing the module while an operation is in flight.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `api` · harmful: 0
+- features: nestjs-mail
+- evidence: checks.md C18 (api-smoke.sh SIGTERM step) (api)
+- last seen: 2026-11-29T00:02:45Z
+
+### L-073 - Scan imports with a pattern that accepts both quote styles; oxlint does not enforce quote style.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `api` · harmful: 0
+- features: nestjs-mail
+- evidence: test/layout.spec.ts mail C13 (api)
+- last seen: 2026-11-29T00:02:45Z
+
+### L-074 - Prove every host example a criterion names, including the development default in .env.example.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `api` · harmful: 0
+- features: nestjs-mail
+- evidence: mail.module.spec.ts mail C14 (AC 14 localhost) (api)
+- last seen: 2026-11-29T00:02:45Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
