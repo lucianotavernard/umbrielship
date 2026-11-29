@@ -161,6 +161,30 @@ describe('MailModule', () => {
       expect(session.messages).toHaveLength(1);
     }
   });
+  it("mail C25 keeps a malformed reply's diagnosis without the recipient's address", async () => {
+    const malformed = new FakeSmtpServer({
+      rcptReply: '550:5.1.1 <ana@acme.com>: Recipient address rejected',
+    });
+    const malformedPort = await malformed.start();
+    try {
+      const delivery = await boot({
+        MAIL_HOST: '127.0.0.1',
+        MAIL_PORT: String(malformedPort),
+      });
+
+      const error = await delivery.deliver(input, open()).catch((e) => e);
+
+      expect(error).toBeInstanceOf(Error);
+      expect(error).not.toBeInstanceOf(InvitationDeliveryRejected);
+      expect(error.message).toContain('MailConnectionError');
+      expect(error.message).toContain('malformed reply line');
+      expect(error.message).not.toContain('ana@acme.com');
+      expect(malformed.sessions[0].messages).toHaveLength(0);
+    } finally {
+      await malformed.stop();
+    }
+  });
+
   it('mail C24 lets a send in flight finish before the mail module closes', async () => {
     const held = new HeldTransport();
     const { moduleRef, delivery } = await bootMail({ transport: held });

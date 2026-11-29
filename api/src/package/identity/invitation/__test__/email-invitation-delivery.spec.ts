@@ -343,6 +343,22 @@ describe('Email invitation delivery', () => {
     );
     expect(plaintext).toContain("doesn't offer STARTTLS");
 
+    for (const line of [
+      '"550:5.1.1 <ana@acme.com>: Recipient address rejected"',
+      '"550 ANA@ACME.COM unknown"',
+      '"<other@acme.com>: rejected"',
+    ]) {
+      const malformed = await reasonOf(
+        new MailConnectionError(
+          `The SMTP server 127.0.0.1 sent a malformed reply line: ${line}`,
+          { permanent: false },
+        ),
+      );
+      expect(malformed, line).toContain('malformed reply line');
+      expect(malformed, line).toContain('<address>');
+      expect(malformed.toLowerCase(), line).not.toContain('@acme.com');
+    }
+
     const slow = await reasonOf(new MailTimeoutError('greeting', 30_000));
     expect(slow).toContain('MailTimeoutError');
     expect(slow).toContain('greeting');

@@ -15,6 +15,9 @@ export type SmtpSession = {
 // message and records each connection, so a spec can see what a real SmtpTransport sent.
 export class FakeSmtpServer {
   readonly sessions: SmtpSession[] = [];
+  // `rcptReply` replaces the line answered to RCPT TO, such as a malformed reply.
+  constructor(private readonly options: { rcptReply?: string } = {}) {}
+
   private readonly sockets = new Set<Socket>();
   private server?: Server;
 
@@ -96,8 +99,10 @@ export class FakeSmtpServer {
               reply('334 ');
             }
             break;
-          case 'MAIL':
           case 'RCPT':
+            reply(this.options.rcptReply ?? '250 2.0.0 ok');
+            break;
+          case 'MAIL':
           case 'RSET':
           case 'NOOP':
             reply('250 2.0.0 ok');
