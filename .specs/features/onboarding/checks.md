@@ -6,7 +6,7 @@ Run smoke: `bash api/test/smoke/api-smoke.sh`
 Run web: `cd web && npx ng test --watch=false --reporters=verbose`
 Plan: `.specs/features/onboarding/plan.md`
 
-23 checks in 2 slices · 4 one-way doors · 0 open, of which 0 block
+24 checks in 2 slices (C24 appended from the walk) · 4 one-way doors · 0 open, of which 0 block
 
 ## Checks
 
@@ -82,6 +82,9 @@ Proof: run web | ✓ onboarding-dialog.spec.ts > OnboardingDialog > onboarding C
 **C18** - The open dialog has `role="dialog"`, `aria-modal="true"` and the accessible name "Apresentação do maréOS"; its close button is named "Fechar apresentação"; the focus moves inside it; the body does not scroll while it is open and scrolls again once it closes (AC 18)
 Proof: run web | ✓ onboarding-dialog.spec.ts > OnboardingDialog > onboarding C18 is a named modal dialog with the focus inside and the page scroll locked
 
+**C24** - When a step change removes the control that held the focus - "Próximo" giving way to "Concluir" on the last step, "Voltar" leaving on step 1 - the focus moves to the step's primary button ("Concluir" or "Próximo") inside the dialog (AC 18; appended from the walk, where the focus fell to the page on step 5)
+Proof: run web | ✓ onboarding-dialog.spec.ts > OnboardingDialog > onboarding C24 moves the focus to the primary button when a step change removes the focused one
+
 **C19** - At 375px and at 1440px wide the open dialog shows every control of each step with no horizontal scroll (AC 19)
 Proof: walk - open the app with nothing recorded at 375x812 and at 1440x1000, step through every step and read each control's box against the viewport and `scrollWidth` against `innerWidth`
 
@@ -113,7 +116,7 @@ Proof: run api | ✓ docs.spec.ts > docs > onboarding C23 CONTEXT.md has the Onb
 | step count rule, AC 20 (4 examples) | non-internal `administrator` C20 · internal `administrator` C20 · internal `operator` C20 · `inspector` C20 | - |
 | exits that record (4) | "Concluir" C13 · "Pular" C14 · close button C14 · Esc C14 | - |
 | ways out that record nothing (3) | click outside C15 · failed save C16 · reload or closed tab C16 (next load opens again) | - |
-| controls of the dialog (5) | "Pular" C14, C17 · "Voltar" C17 · "Próximo" C17 · "Concluir" C13, C17 · "Fechar apresentação" C14, C18 | - |
+| controls of the dialog (5) | "Pular" C14, C17 · "Voltar" C17, C24 · "Próximo" C17, C24 · "Concluir" C13, C17, C24 · "Fechar apresentação" C14, C18 | - |
 | step texts of the plan (18) | C21, table-driven over all 18 cells (6 steps × 3 Roles) | - |
 | step 1 placeholders (3) | `<primeiro nome>` C22 · `<organização>` C22 · `<papel>` C22 | - |
 | window widths (2) | 375px C19 · 1440px C19 | - |
@@ -137,5 +140,5 @@ Proof: run api | ✓ docs.spec.ts > docs > onboarding C23 CONTEXT.md has the Onb
 - **Settled mid-build:** none
 - **Dispatched:** none
 - **Boundary:** none yet
-- **Abandoned:** none
-- **Walked:** not yet
+- **Abandoned:** a smoke race written as `$(for … & done; wait)` - the bare `wait` also waited for the API process and hung the run; replaced by waiting on the two request PIDs, as the workforce race does
+- **Walked:** at `1fa8f95` plus the web change, on an isolated stack started for the walk (PostgreSQL, Redis and Mailpit in new containers `onb-walk-pg`, `onb-walk-redis`, `onb-walk-mailpit` on 55811, 56811, 51811/58811; the API built from this checkout on 3333; `ng serve` on 4200 with its proxy), seeded through the API with fictional data only: the seeded internal Administrator, the Organization "Pescados Atlântico" and its `inspector` "Camila Rocha"; the session token set in `localStorage`, light theme, in the built-in browser. At 1440x1000 as Camila on `/dashboard` the dialog opened on "Etapa 1 de 5" with "Boas-vindas ao maréOS, Camila" and "Você está em Pescados Atlântico como Inspetor. …" over the dashboard; "Próximo" by click through the five steps, each measured: every control inside the viewport and `scrollWidth` 1440 = `innerWidth`; step 5 showed "Voltar" and "Concluir" and no "Pular". "Concluir" sent `POST /api/me/onboarding` → 204, `GET /me` then read `completed`, and `/agenda` loaded with no dialog and the page scrolling. The walk found the focus falling to the page when "Próximo" gave way to "Concluir" - C24 appended, its test red, then fixed. At 375x812 as the internal Administrator the dialog showed "Etapa 1 de 6" in a panel from x 16 to 359; through the six steps every control stayed inside the viewport and `scrollWidth` 375 = `innerWidth`; on step 6 "Organizações" the focus moved to "Concluir"; the close button sent the outcome and `GET /me` read `skipped`, the dialog left and the body scrolled again. A first 375 measure caught the panel mid slide-in while `ng serve` reloaded after the fix, and a second, settled, was the one recorded. A user reaches the dialog by opening the app, from any route, while nothing is recorded.

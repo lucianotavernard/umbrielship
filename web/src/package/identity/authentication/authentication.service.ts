@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { computed, inject, Service, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 
+import type { Onboarding } from '../onboarding/onboarding.service';
 import type { Role } from '../user/user.service';
 
 export type AuthenticateUserRequest = {
@@ -32,6 +33,11 @@ export type MeResponse = {
       isInternal: boolean;
     };
     organizations: MeOrganization[];
+    /**
+     * Null while the onboarding opens by itself. Absent from an API that predates it, which opens
+     * nothing: the web and the API deploy apart.
+     */
+    onboarding?: Onboarding | null;
   };
 };
 

@@ -21,6 +21,7 @@ import {
 import { filter } from 'rxjs';
 
 import { AuthenticationService, MeResponse } from '../../identity/authentication/authentication.service';
+import { OnboardingDialog } from '../../identity/onboarding/components/onboarding-dialog';
 import { UserMenuItems } from './user-menu-items';
 import { OrganizationCreateSheet } from '../../identity/organization/components/organization-create-sheet';
 import { OrganizationSwitcher } from '../../identity/organization/components/organization-switcher';
@@ -103,6 +104,7 @@ const LABELS: Record<string, string> = {
     Skeleton,
     OrganizationSwitcher,
     OrganizationCreateSheet,
+    OnboardingDialog,
     NotificationMenu,
     DropdownMenu,
     DropdownMenuTrigger,
@@ -350,6 +352,12 @@ const LABELS: Record<string, string> = {
         (created)="onOrganizationCreated($event)"
       />
     }
+
+    @if (isOnboardingOpen()) {
+      @if (user(); as user) {
+        <onboarding-dialog-ui [user]="user" (closed)="isOnboardingOpen.set(false)" />
+      }
+    }
   `,
 })
 export class InternalLayout {
@@ -368,6 +376,9 @@ export class InternalLayout {
   isDarkMode = signal(document.documentElement.classList.contains('dark'));
   /** The "Nova organização" drawer of the sidebar's Organization menu (AD-117). */
   isCreatingOrganization = signal(false);
+  /** The onboarding (AD-129): opened once per load, while `GET /me` says nothing is recorded. */
+  isOnboardingOpen = signal(false);
+  private onboardingOpened = false;
   private readonly url = signal(this.router.url);
 
   user = computed(() => resourceValue(this.userResource)?.user ?? null);
@@ -415,6 +426,15 @@ export class InternalLayout {
         this.authenticationService.role.set(user.role);
         this.authenticationService.name.set(user.name);
       }
+    });
+
+    // Only `null` opens it: a recorded outcome, or a response with no field, opens nothing; after an
+    // exit it stays closed for this load even when the save failed.
+    effect(() => {
+      const user = this.user();
+      if (!user || user.onboarding !== null || this.onboardingOpened) return;
+      this.onboardingOpened = true;
+      this.isOnboardingOpen.set(true);
     });
 
     effect(() => {
