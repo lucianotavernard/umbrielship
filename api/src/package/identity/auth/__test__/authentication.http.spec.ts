@@ -479,7 +479,12 @@ describe('POST /me/onboarding', () => {
   });
 
   it('onboarding C5 answers 400 for every other body and records nothing', async () => {
-    for (const body of [{}, { outcome: 'seen' }, { outcome: 'COMPLETED' }]) {
+    for (const body of [
+      {},
+      { outcome: 'seen' },
+      { outcome: 'COMPLETED' },
+      { outcome: 'completed', extra: true },
+    ]) {
       const response = await request(app.getHttpServer())
         .post('/me/onboarding')
         .set('Authorization', `Bearer ${sign(MARIA)}`)

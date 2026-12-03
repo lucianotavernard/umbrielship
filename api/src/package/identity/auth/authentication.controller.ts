@@ -37,7 +37,8 @@ type SwitchOrganizationBodySchema = z.infer<
   typeof switchOrganizationBodySchema
 >;
 
-const recordOnboardingBodySchema = z.object({
+// Strict: any body but `{ outcome }` with one of the two values is refused (plan AC 5).
+const recordOnboardingBodySchema = z.strictObject({
   outcome: z.enum(['completed', 'skipped']),
 });
 

@@ -4,6 +4,8 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { toastState } from 'ngx-sonner';
+
 import { authInterceptor } from '../../../shared/components/lib/auth.interceptor';
 import { toast } from '../../../shared/components/ui/toaster';
 import { OnboardingDialog } from '../components/onboarding-dialog';
@@ -144,8 +146,10 @@ describe('OnboardingDialog', () => {
   });
 
   it('onboarding C16 stays closed with no error when the save fails', async () => {
-    const error = vi.spyOn(toast, 'error');
-    const anyToast = vi.spyOn(toast, 'message');
+    // Every entry point of the app's `toast` - toast(), .info, .warning, .error, .message and the
+    // rest - adds to ngx-sonner's one shared list, so a toast shown by any of them is counted here.
+    toastState.reset();
+    const toasts = () => toastState.toasts().length;
 
     // No connection.
     let view = await render();
@@ -153,6 +157,7 @@ describe('OnboardingDialog', () => {
     expectOutcome('skipped').error(new ProgressEvent('error'), { status: 0 });
     await view.fixture.whenStable();
     expect(view.dialog()).toBeNull();
+    expect(toasts()).toBe(0);
     view.fixture.destroy();
 
     // A server error.
@@ -163,9 +168,12 @@ describe('OnboardingDialog', () => {
     await view.fixture.whenStable();
     expect(view.dialog()).toBeNull();
     expect(view.fixture.componentInstance.closedCount).toBe(1);
+    expect(toasts()).toBe(0);
 
-    expect(error).not.toHaveBeenCalled();
-    expect(anyToast).not.toHaveBeenCalled();
+    // Control: a toast from the app's `toast` is counted, so the zeros above can fail.
+    toast.warning('controle');
+    expect(toasts()).toBe(1);
+    toastState.reset();
   });
 
   it("onboarding C17 moves with Próximo and Voltar and shows each step's controls and counter", async () => {
