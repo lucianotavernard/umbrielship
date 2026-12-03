@@ -456,6 +456,18 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: mail.module.spec.ts mail C14 (AC 14 localhost) (api)
 - last seen: 2026-11-29T00:02:45Z
 
+### L-075 - When a criterion says every other body answers 400, the Zod schema must be z.strictObject and the test must send an extra key, because z.object strips unknown keys and answers 2xx.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `api` · harmful: 0
+- features: onboarding
+- evidence: api/src/package/identity/auth/authentication.controller.ts recordOnboardingBodySchema (onboarding AC 5, C5) (api)
+- last seen: 2026-12-03T14:34:25Z
+
+### L-076 - A claim that nothing is shown must be asserted on the shared output (for ngx-sonner, toastState.toasts()) with a control that the assertion sees, not with spies on some of a library's entry points.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `web` · harmful: 0
+- features: onboarding
+- evidence: web/src/package/identity/onboarding/__test__/onboarding-dialog.spec.ts C16 (web)
+- last seen: 2026-12-03T14:34:25Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

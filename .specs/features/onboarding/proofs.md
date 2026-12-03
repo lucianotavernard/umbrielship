@@ -1,7 +1,7 @@
 # onboarding proofs
 
-**HEAD**: 2a0aa32
-**Tree**: dirty - marketing/
+**HEAD**: dd707fd
+**Tree**: clean
 **Shell**: /bin/sh
 **Result**: 45 pass, 0 fail
 
@@ -58,21 +58,21 @@
 `Run api` - exit 0
 
 ```
- ✓ src/package/work-order/__test__/work-order.facade.spec.ts > WorkOrderFacade > organization-list C9 has records for a WorkOrder or an inspection template of the Organization 0ms
+ ✓ src/package/identity/auth/__test__/switch-organization.use-case.spec.ts > SwitchOrganizationUseCase > [C48] moves the active Organization so the next session resolves to it 2ms
+ ✓ src/package/identity/auth/__test__/switch-organization.use-case.spec.ts > SwitchOrganizationUseCase > [C48] answers not found for an Organization the User is not a member of, existing or not 1ms
  ✓ src/package/workforce/__test__/workforce.facade.spec.ts > WorkforceFacade > organization-list C9 has no records for an Organization with no Staff and no Team 1ms
  ✓ src/package/workforce/__test__/workforce.facade.spec.ts > WorkforceFacade > organization-list C9 has records for a Staff or a Team of the Organization 0ms
  ✓ src/package/identity/user/__test__/fetch-users.use-case.spec.ts > FetchUsersUseCase > [C61] returns only the Users with no Membership in the Organization, paged, with the total 1ms
  ✓ src/package/identity/user/__test__/user.repository.spec.ts > PrismaUsersRepository > onboarding C7 records the outcome with one update guarded by a null outcome 2ms
- ✓ src/package/workforce/assignment/__test__/assignment.repository.spec.ts > PrismaAssignmentsRepository > workforce C19 writes one assignment per service 4ms
  ✓ src/package/workforce/assignment/__test__/fetch-assignments.use-case.spec.ts > FetchAssignmentsUseCase > workforce C19 returns every assignment of the organization 2ms
 
  Test Files  104 passed (104)
       Tests  410 passed (410)
-   Start at  21:30:57
-   Duration  2.87s (transform 7.42s, setup 0ms, import 33.53s, tests 3.07s, environment 10ms)
+   Start at  00:23:15
+   Duration  2.92s (transform 7.70s, setup 0ms, import 34.56s, tests 3.22s, environment 11ms)
 
-[Nest] 923852  - 02/12/2026, 21:30:59   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"dest","invitationId":"1d810fa6-e768-4fb9-9e00-4f624190c291","message":"redis down"}
-[Nest] 924116  - 02/12/2026, 21:30:59   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"organization","invitationId":"7b4d1cbd-170f-4c15-8b3f-9d1fb8c51ef6","message":"redis down"}
+[Nest] 1145297  - 03/12/2026, 00:23:16   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"dest","invitationId":"fb3f91e0-73c8-4c10-8b52-8ddbb26a81a0","message":"redis down"}
+[Nest] 1145515  - 03/12/2026, 00:23:17   ERROR [identity] {"operation":"invitation_enqueue_failed","organizationId":"organization","invitationId":"7ea81d86-c256-4bfe-8da6-94760205b25d","message":"redis down"}
 ```
 
 `Run smoke` - exit 0
@@ -98,21 +98,21 @@ smoke: all checks passed
 `Run web` - exit 0
 
 ```
- ✓  web  src/package/analytics/dashboard/__test__/dashboard.spec.ts > Dashboard > dashboard C19 deletes after the confirmation and drops the order and its assignments 37ms
- ✓  web  src/package/analytics/dashboard/__test__/dashboard.spec.ts > Dashboard > dashboard C20 exports the rows of the tab and search on every page 59ms
- ✓  web  src/package/analytics/dashboard/__test__/dashboard.spec.ts > Dashboard > dashboard C21 creates a work order from the drawer 54ms
- ✓  web  src/package/analytics/dashboard/__test__/dashboard.spec.ts > Dashboard > dashboard C21 offers responsável to an administrator only 82ms
- ✓  web  src/package/analytics/dashboard/__test__/dashboard.spec.ts > Dashboard > dashboard C23 shows skeletons and no sem responsável until the reads answer 28ms
- ✓  web  src/package/analytics/dashboard/__test__/dashboard.spec.ts > Dashboard > dashboard C23 toasts once and keeps the skeletons when a read fails 83ms
- ✓  web  src/package/analytics/dashboard/__test__/dashboard.spec.ts > Dashboard > dashboard C23 toasts once when several reads fail at once or one after another 48ms
- ✓  web  src/package/analytics/dashboard/__test__/dashboard.spec.ts > Dashboard > dashboard C27 falls back to the last page left after a delete or an edit 106ms
- ✓  web  src/package/analytics/dashboard/__test__/dashboard.spec.ts > Dashboard > dashboard C27 shows every open order after a create 73ms
- ✓  web  src/package/analytics/dashboard/__test__/dashboard.spec.ts > Dashboard > dashboard C24 says when no work order is open 23ms
+ ✓  web  src/package/analytics/dashboard/__test__/dashboard.spec.ts > Dashboard > dashboard C19 deletes after the confirmation and drops the order and its assignments 39ms
+ ✓  web  src/package/analytics/dashboard/__test__/dashboard.spec.ts > Dashboard > dashboard C20 exports the rows of the tab and search on every page 62ms
+ ✓  web  src/package/analytics/dashboard/__test__/dashboard.spec.ts > Dashboard > dashboard C21 creates a work order from the drawer 58ms
+ ✓  web  src/package/analytics/dashboard/__test__/dashboard.spec.ts > Dashboard > dashboard C21 offers responsável to an administrator only 88ms
+ ✓  web  src/package/analytics/dashboard/__test__/dashboard.spec.ts > Dashboard > dashboard C23 shows skeletons and no sem responsável until the reads answer 30ms
+ ✓  web  src/package/analytics/dashboard/__test__/dashboard.spec.ts > Dashboard > dashboard C23 toasts once and keeps the skeletons when a read fails 94ms
+ ✓  web  src/package/analytics/dashboard/__test__/dashboard.spec.ts > Dashboard > dashboard C23 toasts once when several reads fail at once or one after another 45ms
+ ✓  web  src/package/analytics/dashboard/__test__/dashboard.spec.ts > Dashboard > dashboard C27 falls back to the last page left after a delete or an edit 116ms
+ ✓  web  src/package/analytics/dashboard/__test__/dashboard.spec.ts > Dashboard > dashboard C27 shows every open order after a create 85ms
+ ✓  web  src/package/analytics/dashboard/__test__/dashboard.spec.ts > Dashboard > dashboard C24 says when no work order is open 24ms
 
  Test Files  70 passed (70)
       Tests  464 passed (464)
-   Start at  21:31:24
-   Duration  6.06s (transform 6.56s, setup 7.10s, import 16.58s, tests 54.36s, environment 44.18s)
+   Start at  00:23:42
+   Duration  6.82s (transform 7.69s, setup 7.42s, import 19.21s, tests 63.65s, environment 44.38s)
 ```
 
 `bash api/test/db/migration-check.sh onboarding` - exit 0

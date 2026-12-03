@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 75,
+  "next_id": 77,
   "lessons": [
     {
       "id": "L-001",
@@ -1344,6 +1344,42 @@
       ],
       "created": "2026-11-29T00:02:45Z",
       "last_seen": "2026-11-29T00:02:45Z"
+    },
+    {
+      "id": "L-075",
+      "key": "ac_gap::when a criterion says every other body answers 400 the zod schema must be z strictobject and the test must send an extra key because z object strips unknown keys and answers 2xx",
+      "text": "When a criterion says every other body answers 400, the Zod schema must be z.strictObject and the test must send an extra key, because z.object strips unknown keys and answers 2xx.",
+      "signal": "ac_gap",
+      "scope": "api",
+      "status": "candidate",
+      "features": [
+        "onboarding"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "api/src/package/identity/auth/authentication.controller.ts recordOnboardingBodySchema (onboarding AC 5, C5) (api)"
+      ],
+      "created": "2026-12-03T14:34:25Z",
+      "last_seen": "2026-12-03T14:34:25Z"
+    },
+    {
+      "id": "L-076",
+      "key": "weak_test::a claim that nothing is shown must be asserted on the shared output for ngx sonner toaststate toasts with a control that the assertion sees not with spies on some of a library s entry points",
+      "text": "A claim that nothing is shown must be asserted on the shared output (for ngx-sonner, toastState.toasts()) with a control that the assertion sees, not with spies on some of a library's entry points.",
+      "signal": "weak_test",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "onboarding"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "web/src/package/identity/onboarding/__test__/onboarding-dialog.spec.ts C16 (web)"
+      ],
+      "created": "2026-12-03T14:34:25Z",
+      "last_seen": "2026-12-03T14:34:25Z"
     }
   ]
 }
