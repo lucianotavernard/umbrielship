@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 77,
+  "next_id": 83,
   "lessons": [
     {
       "id": "L-001",
@@ -1380,6 +1380,114 @@
       ],
       "created": "2026-12-03T14:34:25Z",
       "last_seen": "2026-12-03T14:34:25Z"
+    },
+    {
+      "id": "L-077",
+      "key": "weak_test::scope a test helper to the component it names querying a tag inside a region that holds two menus returns the first and an assertion on it cannot fail",
+      "text": "Scope a test helper to the component it names; querying a tag inside a region that holds two menus returns the first, and an assertion on it cannot fail.",
+      "signal": "weak_test",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "onboarding-replay"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "internal-layout.spec.ts isOpen (C2) (web)"
+      ],
+      "created": "2026-12-03T14:34:36Z",
+      "last_seen": "2026-12-03T14:34:36Z"
+    },
+    {
+      "id": "L-078",
+      "key": "weak_test::assert an ng icon s drawn svg not its name attribute an icon missing from provideicons only warns and draws nothing",
+      "text": "Assert an ng-icon's drawn svg, not its name attribute; an icon missing from provideIcons only warns and draws nothing.",
+      "signal": "weak_test",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "onboarding-replay"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "internal-layout.spec.ts C1 (web)"
+      ],
+      "created": "2026-12-03T14:34:36Z",
+      "last_seen": "2026-12-03T14:34:36Z"
+    },
+    {
+      "id": "L-079",
+      "key": "weak_test::a docs test matches every clause its criterion names matching two of three passes on a rewrite that drops the third",
+      "text": "A docs test matches every clause its criterion names; matching two of three passes on a rewrite that drops the third.",
+      "signal": "weak_test",
+      "scope": "docs",
+      "status": "candidate",
+      "features": [
+        "onboarding-replay"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "api/test/docs.spec.ts C10 (docs)"
+      ],
+      "created": "2026-12-03T14:34:36Z",
+      "last_seen": "2026-12-03T14:34:36Z"
+    },
+    {
+      "id": "L-080",
+      "key": "weak_test::for content that varies by role and organization assert on each example a text only that pair shows not one every role shares",
+      "text": "For content that varies by Role and Organization, assert on each example a text only that pair shows, not one every Role shares.",
+      "signal": "weak_test",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "onboarding-replay"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "internal-layout.spec.ts C6 (web)"
+      ],
+      "created": "2026-12-03T14:34:36Z",
+      "last_seen": "2026-12-03T14:34:36Z"
+    },
+    {
+      "id": "L-081",
+      "key": "weak_test::a claim over every exit runs each exit the plan lists not a sample of them",
+      "text": "A claim over every exit runs each exit the plan lists, not a sample of them.",
+      "signal": "weak_test",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "onboarding-replay"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "internal-layout.spec.ts C5 (web)"
+      ],
+      "created": "2026-12-03T14:34:36Z",
+      "last_seen": "2026-12-03T14:34:36Z"
+    },
+    {
+      "id": "L-082",
+      "key": "spec_precision_gap::a walk proof names each entry point width and role it visits open the menu leaves off the record which ones were walked",
+      "text": "A walk proof names each entry point, width and Role it visits; 'open the menu' leaves off the record which ones were walked.",
+      "signal": "spec_precision_gap",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "onboarding-replay"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "checks.md C9 (web)"
+      ],
+      "created": "2026-12-03T14:34:36Z",
+      "last_seen": "2026-12-03T14:34:36Z"
     }
   ]
 }

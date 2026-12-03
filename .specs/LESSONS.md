@@ -468,6 +468,42 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: web/src/package/identity/onboarding/__test__/onboarding-dialog.spec.ts C16 (web)
 - last seen: 2026-12-03T14:34:25Z
 
+### L-077 - Scope a test helper to the component it names; querying a tag inside a region that holds two menus returns the first, and an assertion on it cannot fail.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `web` · harmful: 0
+- features: onboarding-replay
+- evidence: internal-layout.spec.ts isOpen (C2) (web)
+- last seen: 2026-12-03T14:34:36Z
+
+### L-078 - Assert an ng-icon's drawn svg, not its name attribute; an icon missing from provideIcons only warns and draws nothing.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `web` · harmful: 0
+- features: onboarding-replay
+- evidence: internal-layout.spec.ts C1 (web)
+- last seen: 2026-12-03T14:34:36Z
+
+### L-079 - A docs test matches every clause its criterion names; matching two of three passes on a rewrite that drops the third.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `docs` · harmful: 0
+- features: onboarding-replay
+- evidence: api/test/docs.spec.ts C10 (docs)
+- last seen: 2026-12-03T14:34:36Z
+
+### L-080 - For content that varies by Role and Organization, assert on each example a text only that pair shows, not one every Role shares.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `web` · harmful: 0
+- features: onboarding-replay
+- evidence: internal-layout.spec.ts C6 (web)
+- last seen: 2026-12-03T14:34:36Z
+
+### L-081 - A claim over every exit runs each exit the plan lists, not a sample of them.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `web` · harmful: 0
+- features: onboarding-replay
+- evidence: internal-layout.spec.ts C5 (web)
+- last seen: 2026-12-03T14:34:36Z
+
+### L-082 - A walk proof names each entry point, width and Role it visits; 'open the menu' leaves off the record which ones were walked.
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `web` · harmful: 0
+- features: onboarding-replay
+- evidence: checks.md C9 (web)
+- last seen: 2026-12-03T14:34:36Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
