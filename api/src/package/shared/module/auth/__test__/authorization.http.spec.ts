@@ -296,6 +296,12 @@ const handlers: Handler[] = [
   { method: 'get', path: '/me', rule: 'anyone' },
   {
     method: 'post',
+    path: '/me/onboarding',
+    body: { outcome: 'completed' },
+    rule: 'anyone',
+  },
+  {
+    method: 'post',
     path: '/organizations/switch',
     body: { organizationId: ORGANIZATION },
     rule: 'anyone',
@@ -787,7 +793,7 @@ describe('Authorization guard over HTTP', () => {
     }
   });
 
-  it('authorization C7 lets every Role through each of the 19 read handlers', async () => {
+  it('authorization C7 lets every Role through each of the 20 read handlers', async () => {
     expect(by('anyone').map(label).sort()).toEqual(
       [
         'GET /customers',
@@ -795,6 +801,7 @@ describe('Authorization guard over HTTP', () => {
         'GET /vessels',
         `GET /vessels/${ID}`,
         'GET /me',
+        'POST /me/onboarding',
         'POST /organizations/switch',
         'GET /inspection-assignments',
         `GET /work-orders/${ID}/inspection-assignments`,
@@ -832,7 +839,7 @@ describe('Authorization guard over HTTP', () => {
 
   it('authorization C9 answers 401 without a token on every handler that is not Public and writes no uploaded file', async () => {
     const guarded = handlers.filter((handler) => handler.rule !== 'public');
-    expect(guarded).toHaveLength(57);
+    expect(guarded).toHaveLength(58);
     const before = uploaded();
 
     try {
@@ -937,7 +944,7 @@ class ProbeController {
 }
 
 describe('Handlers that declare no check', () => {
-  it('authorization C18 boots the 59 handlers without logging one that declares no check and denies a handler that declares none', async () => {
+  it('authorization C18 boots the 60 handlers without logging one that declares no check and denies a handler that declares none', async () => {
     const errors = vi
       .spyOn(Logger.prototype, 'error')
       .mockImplementation(() => undefined);

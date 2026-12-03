@@ -30,6 +30,8 @@ export type UserMinAggregateOutputType = {
   email: string | null
   password: string | null
   activeOrganizationId: string | null
+  onboardingOutcome: $Enums.OnboardingOutcome | null
+  onboardingEndedAt: Date | null
 }
 
 export type UserMaxAggregateOutputType = {
@@ -38,6 +40,8 @@ export type UserMaxAggregateOutputType = {
   email: string | null
   password: string | null
   activeOrganizationId: string | null
+  onboardingOutcome: $Enums.OnboardingOutcome | null
+  onboardingEndedAt: Date | null
 }
 
 export type UserCountAggregateOutputType = {
@@ -46,6 +50,8 @@ export type UserCountAggregateOutputType = {
   email: number
   password: number
   activeOrganizationId: number
+  onboardingOutcome: number
+  onboardingEndedAt: number
   _all: number
 }
 
@@ -56,6 +62,8 @@ export type UserMinAggregateInputType = {
   email?: true
   password?: true
   activeOrganizationId?: true
+  onboardingOutcome?: true
+  onboardingEndedAt?: true
 }
 
 export type UserMaxAggregateInputType = {
@@ -64,6 +72,8 @@ export type UserMaxAggregateInputType = {
   email?: true
   password?: true
   activeOrganizationId?: true
+  onboardingOutcome?: true
+  onboardingEndedAt?: true
 }
 
 export type UserCountAggregateInputType = {
@@ -72,6 +82,8 @@ export type UserCountAggregateInputType = {
   email?: true
   password?: true
   activeOrganizationId?: true
+  onboardingOutcome?: true
+  onboardingEndedAt?: true
   _all?: true
 }
 
@@ -153,6 +165,8 @@ export type UserGroupByOutputType = {
   email: string
   password: string
   activeOrganizationId: string | null
+  onboardingOutcome: $Enums.OnboardingOutcome | null
+  onboardingEndedAt: Date | null
   _count: UserCountAggregateOutputType | null
   _min: UserMinAggregateOutputType | null
   _max: UserMaxAggregateOutputType | null
@@ -182,6 +196,8 @@ export type UserWhereInput = {
   email?: Prisma.StringFilter<"User"> | string
   password?: Prisma.StringFilter<"User"> | string
   activeOrganizationId?: Prisma.StringNullableFilter<"User"> | string | null
+  onboardingOutcome?: Prisma.EnumOnboardingOutcomeNullableFilter<"User"> | $Enums.OnboardingOutcome | null
+  onboardingEndedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   activeOrganization?: Prisma.XOR<Prisma.OrganizationNullableScalarRelationFilter, Prisma.OrganizationWhereInput> | null
   memberships?: Prisma.MembershipListRelationFilter
   invitations?: Prisma.InvitationListRelationFilter
@@ -193,6 +209,8 @@ export type UserOrderByWithRelationInput = {
   email?: Prisma.SortOrder
   password?: Prisma.SortOrder
   activeOrganizationId?: Prisma.SortOrderInput | Prisma.SortOrder
+  onboardingOutcome?: Prisma.SortOrderInput | Prisma.SortOrder
+  onboardingEndedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   activeOrganization?: Prisma.OrganizationOrderByWithRelationInput
   memberships?: Prisma.MembershipOrderByRelationAggregateInput
   invitations?: Prisma.InvitationOrderByRelationAggregateInput
@@ -207,6 +225,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   name?: Prisma.StringFilter<"User"> | string
   password?: Prisma.StringFilter<"User"> | string
   activeOrganizationId?: Prisma.StringNullableFilter<"User"> | string | null
+  onboardingOutcome?: Prisma.EnumOnboardingOutcomeNullableFilter<"User"> | $Enums.OnboardingOutcome | null
+  onboardingEndedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   activeOrganization?: Prisma.XOR<Prisma.OrganizationNullableScalarRelationFilter, Prisma.OrganizationWhereInput> | null
   memberships?: Prisma.MembershipListRelationFilter
   invitations?: Prisma.InvitationListRelationFilter
@@ -218,6 +238,8 @@ export type UserOrderByWithAggregationInput = {
   email?: Prisma.SortOrder
   password?: Prisma.SortOrder
   activeOrganizationId?: Prisma.SortOrderInput | Prisma.SortOrder
+  onboardingOutcome?: Prisma.SortOrderInput | Prisma.SortOrder
+  onboardingEndedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.UserCountOrderByAggregateInput
   _max?: Prisma.UserMaxOrderByAggregateInput
   _min?: Prisma.UserMinOrderByAggregateInput
@@ -232,6 +254,8 @@ export type UserScalarWhereWithAggregatesInput = {
   email?: Prisma.StringWithAggregatesFilter<"User"> | string
   password?: Prisma.StringWithAggregatesFilter<"User"> | string
   activeOrganizationId?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  onboardingOutcome?: Prisma.EnumOnboardingOutcomeNullableWithAggregatesFilter<"User"> | $Enums.OnboardingOutcome | null
+  onboardingEndedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
 }
 
 export type UserCreateInput = {
@@ -239,6 +263,8 @@ export type UserCreateInput = {
   name: string
   email: string
   password: string
+  onboardingOutcome?: $Enums.OnboardingOutcome | null
+  onboardingEndedAt?: Date | string | null
   activeOrganization?: Prisma.OrganizationCreateNestedOneWithoutActiveUsersInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
   invitations?: Prisma.InvitationCreateNestedManyWithoutUserInput
@@ -250,6 +276,8 @@ export type UserUncheckedCreateInput = {
   email: string
   password: string
   activeOrganizationId?: string | null
+  onboardingOutcome?: $Enums.OnboardingOutcome | null
+  onboardingEndedAt?: Date | string | null
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
   invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutUserInput
 }
@@ -259,6 +287,8 @@ export type UserUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   password?: Prisma.StringFieldUpdateOperationsInput | string
+  onboardingOutcome?: Prisma.NullableEnumOnboardingOutcomeFieldUpdateOperationsInput | $Enums.OnboardingOutcome | null
+  onboardingEndedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   activeOrganization?: Prisma.OrganizationUpdateOneWithoutActiveUsersNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
   invitations?: Prisma.InvitationUpdateManyWithoutUserNestedInput
@@ -270,6 +300,8 @@ export type UserUncheckedUpdateInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   password?: Prisma.StringFieldUpdateOperationsInput | string
   activeOrganizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  onboardingOutcome?: Prisma.NullableEnumOnboardingOutcomeFieldUpdateOperationsInput | $Enums.OnboardingOutcome | null
+  onboardingEndedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
   invitations?: Prisma.InvitationUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -280,6 +312,8 @@ export type UserCreateManyInput = {
   email: string
   password: string
   activeOrganizationId?: string | null
+  onboardingOutcome?: $Enums.OnboardingOutcome | null
+  onboardingEndedAt?: Date | string | null
 }
 
 export type UserUpdateManyMutationInput = {
@@ -287,6 +321,8 @@ export type UserUpdateManyMutationInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   password?: Prisma.StringFieldUpdateOperationsInput | string
+  onboardingOutcome?: Prisma.NullableEnumOnboardingOutcomeFieldUpdateOperationsInput | $Enums.OnboardingOutcome | null
+  onboardingEndedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type UserUncheckedUpdateManyInput = {
@@ -295,6 +331,8 @@ export type UserUncheckedUpdateManyInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   password?: Prisma.StringFieldUpdateOperationsInput | string
   activeOrganizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  onboardingOutcome?: Prisma.NullableEnumOnboardingOutcomeFieldUpdateOperationsInput | $Enums.OnboardingOutcome | null
+  onboardingEndedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type UserListRelationFilter = {
@@ -313,6 +351,8 @@ export type UserCountOrderByAggregateInput = {
   email?: Prisma.SortOrder
   password?: Prisma.SortOrder
   activeOrganizationId?: Prisma.SortOrder
+  onboardingOutcome?: Prisma.SortOrder
+  onboardingEndedAt?: Prisma.SortOrder
 }
 
 export type UserMaxOrderByAggregateInput = {
@@ -321,6 +361,8 @@ export type UserMaxOrderByAggregateInput = {
   email?: Prisma.SortOrder
   password?: Prisma.SortOrder
   activeOrganizationId?: Prisma.SortOrder
+  onboardingOutcome?: Prisma.SortOrder
+  onboardingEndedAt?: Prisma.SortOrder
 }
 
 export type UserMinOrderByAggregateInput = {
@@ -329,6 +371,8 @@ export type UserMinOrderByAggregateInput = {
   email?: Prisma.SortOrder
   password?: Prisma.SortOrder
   activeOrganizationId?: Prisma.SortOrder
+  onboardingOutcome?: Prisma.SortOrder
+  onboardingEndedAt?: Prisma.SortOrder
 }
 
 export type UserScalarRelationFilter = {
@@ -378,6 +422,14 @@ export type UserUncheckedUpdateManyWithoutActiveOrganizationNestedInput = {
   deleteMany?: Prisma.UserScalarWhereInput | Prisma.UserScalarWhereInput[]
 }
 
+export type NullableEnumOnboardingOutcomeFieldUpdateOperationsInput = {
+  set?: $Enums.OnboardingOutcome | null
+}
+
+export type NullableDateTimeFieldUpdateOperationsInput = {
+  set?: Date | string | null
+}
+
 export type NullableStringFieldUpdateOperationsInput = {
   set?: string | null
 }
@@ -415,6 +467,8 @@ export type UserCreateWithoutActiveOrganizationInput = {
   name: string
   email: string
   password: string
+  onboardingOutcome?: $Enums.OnboardingOutcome | null
+  onboardingEndedAt?: Date | string | null
   memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
   invitations?: Prisma.InvitationCreateNestedManyWithoutUserInput
 }
@@ -424,6 +478,8 @@ export type UserUncheckedCreateWithoutActiveOrganizationInput = {
   name: string
   email: string
   password: string
+  onboardingOutcome?: $Enums.OnboardingOutcome | null
+  onboardingEndedAt?: Date | string | null
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
   invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutUserInput
 }
@@ -463,6 +519,8 @@ export type UserScalarWhereInput = {
   email?: Prisma.StringFilter<"User"> | string
   password?: Prisma.StringFilter<"User"> | string
   activeOrganizationId?: Prisma.StringNullableFilter<"User"> | string | null
+  onboardingOutcome?: Prisma.EnumOnboardingOutcomeNullableFilter<"User"> | $Enums.OnboardingOutcome | null
+  onboardingEndedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
 }
 
 export type UserCreateWithoutMembershipsInput = {
@@ -470,6 +528,8 @@ export type UserCreateWithoutMembershipsInput = {
   name: string
   email: string
   password: string
+  onboardingOutcome?: $Enums.OnboardingOutcome | null
+  onboardingEndedAt?: Date | string | null
   activeOrganization?: Prisma.OrganizationCreateNestedOneWithoutActiveUsersInput
   invitations?: Prisma.InvitationCreateNestedManyWithoutUserInput
 }
@@ -480,6 +540,8 @@ export type UserUncheckedCreateWithoutMembershipsInput = {
   email: string
   password: string
   activeOrganizationId?: string | null
+  onboardingOutcome?: $Enums.OnboardingOutcome | null
+  onboardingEndedAt?: Date | string | null
   invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutUserInput
 }
 
@@ -504,6 +566,8 @@ export type UserUpdateWithoutMembershipsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   password?: Prisma.StringFieldUpdateOperationsInput | string
+  onboardingOutcome?: Prisma.NullableEnumOnboardingOutcomeFieldUpdateOperationsInput | $Enums.OnboardingOutcome | null
+  onboardingEndedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   activeOrganization?: Prisma.OrganizationUpdateOneWithoutActiveUsersNestedInput
   invitations?: Prisma.InvitationUpdateManyWithoutUserNestedInput
 }
@@ -514,6 +578,8 @@ export type UserUncheckedUpdateWithoutMembershipsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   password?: Prisma.StringFieldUpdateOperationsInput | string
   activeOrganizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  onboardingOutcome?: Prisma.NullableEnumOnboardingOutcomeFieldUpdateOperationsInput | $Enums.OnboardingOutcome | null
+  onboardingEndedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   invitations?: Prisma.InvitationUncheckedUpdateManyWithoutUserNestedInput
 }
 
@@ -522,6 +588,8 @@ export type UserCreateWithoutInvitationsInput = {
   name: string
   email: string
   password: string
+  onboardingOutcome?: $Enums.OnboardingOutcome | null
+  onboardingEndedAt?: Date | string | null
   activeOrganization?: Prisma.OrganizationCreateNestedOneWithoutActiveUsersInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
 }
@@ -532,6 +600,8 @@ export type UserUncheckedCreateWithoutInvitationsInput = {
   email: string
   password: string
   activeOrganizationId?: string | null
+  onboardingOutcome?: $Enums.OnboardingOutcome | null
+  onboardingEndedAt?: Date | string | null
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
 }
 
@@ -556,6 +626,8 @@ export type UserUpdateWithoutInvitationsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   password?: Prisma.StringFieldUpdateOperationsInput | string
+  onboardingOutcome?: Prisma.NullableEnumOnboardingOutcomeFieldUpdateOperationsInput | $Enums.OnboardingOutcome | null
+  onboardingEndedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   activeOrganization?: Prisma.OrganizationUpdateOneWithoutActiveUsersNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
 }
@@ -566,6 +638,8 @@ export type UserUncheckedUpdateWithoutInvitationsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   password?: Prisma.StringFieldUpdateOperationsInput | string
   activeOrganizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  onboardingOutcome?: Prisma.NullableEnumOnboardingOutcomeFieldUpdateOperationsInput | $Enums.OnboardingOutcome | null
+  onboardingEndedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
 }
 
@@ -574,6 +648,8 @@ export type UserCreateManyActiveOrganizationInput = {
   name: string
   email: string
   password: string
+  onboardingOutcome?: $Enums.OnboardingOutcome | null
+  onboardingEndedAt?: Date | string | null
 }
 
 export type UserUpdateWithoutActiveOrganizationInput = {
@@ -581,6 +657,8 @@ export type UserUpdateWithoutActiveOrganizationInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   password?: Prisma.StringFieldUpdateOperationsInput | string
+  onboardingOutcome?: Prisma.NullableEnumOnboardingOutcomeFieldUpdateOperationsInput | $Enums.OnboardingOutcome | null
+  onboardingEndedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
   invitations?: Prisma.InvitationUpdateManyWithoutUserNestedInput
 }
@@ -590,6 +668,8 @@ export type UserUncheckedUpdateWithoutActiveOrganizationInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   password?: Prisma.StringFieldUpdateOperationsInput | string
+  onboardingOutcome?: Prisma.NullableEnumOnboardingOutcomeFieldUpdateOperationsInput | $Enums.OnboardingOutcome | null
+  onboardingEndedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
   invitations?: Prisma.InvitationUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -599,6 +679,8 @@ export type UserUncheckedUpdateManyWithoutActiveOrganizationInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   password?: Prisma.StringFieldUpdateOperationsInput | string
+  onboardingOutcome?: Prisma.NullableEnumOnboardingOutcomeFieldUpdateOperationsInput | $Enums.OnboardingOutcome | null
+  onboardingEndedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 
@@ -647,6 +729,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   email?: boolean
   password?: boolean
   activeOrganizationId?: boolean
+  onboardingOutcome?: boolean
+  onboardingEndedAt?: boolean
   activeOrganization?: boolean | Prisma.User$activeOrganizationArgs<ExtArgs>
   memberships?: boolean | Prisma.User$membershipsArgs<ExtArgs>
   invitations?: boolean | Prisma.User$invitationsArgs<ExtArgs>
@@ -659,6 +743,8 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   email?: boolean
   password?: boolean
   activeOrganizationId?: boolean
+  onboardingOutcome?: boolean
+  onboardingEndedAt?: boolean
   activeOrganization?: boolean | Prisma.User$activeOrganizationArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -668,6 +754,8 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   email?: boolean
   password?: boolean
   activeOrganizationId?: boolean
+  onboardingOutcome?: boolean
+  onboardingEndedAt?: boolean
   activeOrganization?: boolean | Prisma.User$activeOrganizationArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -677,9 +765,11 @@ export type UserSelectScalar = {
   email?: boolean
   password?: boolean
   activeOrganizationId?: boolean
+  onboardingOutcome?: boolean
+  onboardingEndedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "password" | "activeOrganizationId", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "password" | "activeOrganizationId" | "onboardingOutcome" | "onboardingEndedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   activeOrganization?: boolean | Prisma.User$activeOrganizationArgs<ExtArgs>
   memberships?: boolean | Prisma.User$membershipsArgs<ExtArgs>
@@ -706,6 +796,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     email: string
     password: string
     activeOrganizationId: string | null
+    onboardingOutcome: $Enums.OnboardingOutcome | null
+    onboardingEndedAt: Date | null
   }, ExtArgs["result"]["user"]>
   composites: {}
 }
@@ -1137,6 +1229,8 @@ export interface UserFieldRefs {
   readonly email: Prisma.FieldRef<"User", 'String'>
   readonly password: Prisma.FieldRef<"User", 'String'>
   readonly activeOrganizationId: Prisma.FieldRef<"User", 'String'>
+  readonly onboardingOutcome: Prisma.FieldRef<"User", 'OnboardingOutcome'>
+  readonly onboardingEndedAt: Prisma.FieldRef<"User", 'DateTime'>
 }
     
 

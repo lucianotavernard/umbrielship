@@ -53,8 +53,49 @@ describe('GetProfileUseCase', () => {
           role: 'administrator',
         },
       ],
+      onboarding: null,
     });
     expect(user).not.toHaveProperty('password');
+  });
+
+  it('onboarding C1 answers onboarding null for a user with nothing recorded', async () => {
+    users.items.push(makeUser());
+
+    const { user } = await sut.handle('user-1');
+
+    expect(user.onboarding).toBeNull();
+  });
+
+  it('onboarding C2 answers the recorded outcome and when it ended', async () => {
+    const endedAt = new Date('2026-12-03T10:00:00.000Z');
+    users.items.push(makeUser({ onboarding: { outcome: 'skipped', endedAt } }));
+
+    const { user } = await sut.handle('user-1');
+
+    expect(user.onboarding).toEqual({ outcome: 'skipped', endedAt });
+  });
+
+  it('onboarding C9 answers the same outcome in every organization of the user', async () => {
+    const endedAt = new Date('2026-12-03T10:00:00.000Z');
+    users.items.push(
+      makeUser({
+        activeOrganizationId: 'org-1',
+        memberships: [
+          { organizationId: 'org-1', role: 'administrator' },
+          { organizationId: 'org-2', role: 'inspector' },
+        ],
+        onboarding: { outcome: 'completed', endedAt },
+      }),
+    );
+
+    const inFirst = await sut.handle('user-1');
+    users.items[0].activeOrganizationId = 'org-2';
+    const inSecond = await sut.handle('user-1');
+
+    expect(inFirst.user.organization.id).toBe('org-1');
+    expect(inSecond.user.organization.id).toBe('org-2');
+    expect(inFirst.user.onboarding).toEqual({ outcome: 'completed', endedAt });
+    expect(inSecond.user.onboarding).toEqual({ outcome: 'completed', endedAt });
   });
 
   it('[C16] throws NotFoundDomainException for an unknown user', async () => {

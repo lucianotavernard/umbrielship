@@ -334,3 +334,12 @@ describe('documents follow the acme platform', () => {
     expectNone(guide, ['nodemailer'], 'the deploy guide');
   });
 });
+
+describe('docs', () => {
+  it('onboarding C23 CONTEXT.md has the Onboarding entry', () => {
+    const entry = glossaryEntry(read('CONTEXT.md'), 'Onboarding');
+    expect(entry).toContain('`completed`');
+    expect(entry).toContain('`skipped`');
+    expect(entry).toContain('User');
+  });
+});

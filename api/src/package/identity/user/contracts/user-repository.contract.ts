@@ -1,4 +1,4 @@
-import { Role, User } from '../user.entity.js';
+import { OnboardingOutcome, Role, User } from '../user.entity.js';
 
 export abstract class IUsersRepository {
   abstract findByEmail(email: string): Promise<User | null>;
@@ -23,4 +23,11 @@ export abstract class IUsersRepository {
   abstract save(user: User): Promise<void>;
   // Writes the active Organization and adds the Memberships the User lacks.
   abstract update(user: User): Promise<void>;
+  // Records the onboarding's outcome and when it ended only while the User has none: the first
+  // exit stands, even when two arrive at once (AD-130).
+  abstract recordOnboarding(
+    userId: string,
+    outcome: OnboardingOutcome,
+    endedAt: Date,
+  ): Promise<void>;
 }

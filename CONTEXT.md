@@ -12,6 +12,10 @@ A naval service company that uses the app. It has a unique name and a unique ema
 A person who signs in to the app, identified by a unique email (compared without case), with a bcrypt-hashed password. A User holds one Membership in each Organization it works for and has one active Organization, the one its requests act on. A User is not a Customer.
 *Avoid*: Customer (for the person who signs in), account
 
+**Onboarding**:
+The step dialog, "Apresentação do maréOS", that presents the areas of the app and what the User's Role does in each. It opens by itself while the User's onboarding is not recorded, on any device and in any of its Organizations; the User's first exit through it is recorded once, `completed` from "Concluir" on the last step or `skipped` from "Pular", the close button or Esc, and never changes after that.
+*Avoid*: tour, tutorial, welcome (unqualified)
+
 **Membership**:
 The link between a User and an Organization, with a Role. A User has at most one Membership per Organization; deleting the Organization or the User deletes it.
 *Avoid*: member, seat

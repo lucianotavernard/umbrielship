@@ -29,7 +29,7 @@ Proof: run api | ✓ authorization.http.spec.ts > authorization C5 answers 403 t
 Proof: run api | ✓ authorization.http.spec.ts > authorization C6 answers 403 to an operator and an inspector on the 6 Staff and Team writes and lets an administrator through
 
 **C7** - Each of `administrator`, `operator` and `inspector` reaches the use case of each of the 19 read handlers the plan lists, `GET /me` and `POST /organizations/switch` included, never 403 (AC 7)
-Proof: run api | ✓ authorization.http.spec.ts > authorization C7 lets every Role through each of the 19 read handlers
+Proof: run api | ✓ authorization.http.spec.ts > authorization C7 lets every Role through each of the 20 read handlers
 
 **C8** - On each of the 11 internal administration handlers, an `administrator` of an external Organization, an internal `operator` and an internal `inspector` get 403 with no use case called, and an internal `administrator` reaches the use case (AC 8)
 Proof: run api | ✓ authorization.http.spec.ts > authorization C8 answers 403 on the 11 internal administration handlers to all but an internal administrator
@@ -72,8 +72,8 @@ Proof: run api | ✓ layout.spec.ts > authorization C17 pins @nestjs/authorizati
 Proof: run api | ✓ authorization.http.spec.ts > authorization C17 refuses to start when AuthenticationGuard is registered after AuthorizationGuard
 
 **C18** - Each of the 59 handlers carries `@Can()` (on itself or its class), `@Can.Anyone()` or `@Public()` in its metadata, with exactly the 19 read handlers of C7 on `@Can.Anyone()` and exactly `POST /sessions` and `POST /invitations/accept` on `@Public()`; booting all 16 controllers logs no `AuthorizationGuard denies every call to`; a probe handler with no declaration answers 403 to a User; the built API started by `npm run start:prod` logs no `denies every call` (AC 18)
-Proof: run api | ✓ layout.spec.ts > authorization C18 declares a check on each of the 59 handlers, 19 open to any Role and 2 Public
-Proof: run api | ✓ authorization.http.spec.ts > authorization C18 boots the 59 handlers without logging one that declares no check and denies a handler that declares none
+Proof: run api | ✓ layout.spec.ts > authorization C18 declares a check on each of the 60 handlers, 20 open to any Role and 2 Public
+Proof: run api | ✓ authorization.http.spec.ts > authorization C18 boots the 60 handlers without logging one that declares no check and denies a handler that declares none
 Proof: `bash api/test/smoke/boot-smoke.sh`
 
 **C19** - `CustomerPolicy` (`customer/customer.policy.ts`), `WorkOrderPolicy` (`work-order/work-order.policy.ts`), `WorkforcePolicy` (`workforce/workforce.policy.ts`) and `IdentityPolicy` (`identity/identity.policy.ts`) are `@Policy()` classes, each in its context module's `providers` and in no module's `exports`, and `test/http.ts` registers the four (AC 19)
@@ -157,3 +157,4 @@ Proof: `bash api/test/smoke/boot-smoke.sh`
 - **Abandoned:** none
 - **Notes (build):** `roles.guard.spec.ts` became `shared/module/auth/__test__/authorization.http.spec.ts` (git rename) and boots all 16 controllers; its earlier tests keep their names, since earlier features' proofs cite them. `internal-administrator.guard.spec.ts` became `identity/__test__/identity.policy.spec.ts`, its `[C50]` and `inspector C13` tests now call `administerPlatform`. The probe controller of `authentication.http.spec.ts` (`authentication C3`, `C4`) declares `@Can.Anyone()`, since `AuthorizationGuard` denies a handler that declares nothing; its claims are unchanged. `authentication C8` and C17 read "the only source file that names `APP_GUARD`" as the application's source: they skip `*.spec.ts`, because C17's own swap test builds a module with the two `APP_GUARD` entries reversed. The `workforce C36` docs test now expects `` `WorkforcePolicy.write` (`administrator`) `` in `AGENTS.md` where it expected `@Roles('administrator')`. Mutations run before the first commit: `CustomerPolicy.write` returning `user !== null` fails C1, C3, C20 and the earlier inspector tests; `assigneeInServices` returning `[false]` fails C12 and C15
 - **Notes:** commits follow the identity and trailer of the previous feature (`luciano tavernard <lucianotavernard@gmail.com>` passed per commit with `git -c`, `Co-Authored-By: Claude Opus 5.5`), since git has no identity configured in this worktree. AC 15 reads "or `services` is not an array" for `POST /work-orders`; on `PUT /work-orders/:id` any `services` key names a Responsável (AC 13 and the plan's assumption), so C15 holds `PUT` only to a body that is not an object
+- **Later changes:** the onboarding feature added `POST /me/onboarding` on `@Can.Anyone()` (AD-129, AD-130), so the API has 60 handlers, 20 of them open to any Role and 58 not `@Public()`; C7, C9 and C18's tests count it in their lists and lengths, and the three proof lines above follow the renamed tests. The criteria, `proofs.md` and `verification.md` stay as this feature proved them, at 59, 19 and 57

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Checks the tenancy migration against a throwaway PostgreSQL 17 (Docker).
-# Usage: migration-check.sh backfill | roles | constraints | drift | seed | workforce | rebrand
+# Usage: migration-check.sh backfill | roles | constraints | drift | seed | workforce | rebrand | onboarding
 set -euo pipefail
 
-MODE="${1:?mode: backfill|roles|constraints|drift|seed|workforce|rebrand}"
+MODE="${1:?mode: backfill|roles|constraints|drift|seed|workforce|rebrand|onboarding}"
 API_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 MIG_DIR="$API_DIR/src/package/shared/module/prisma/migrations"
 NEW_MIGRATION="20261108120000_add_tenancy"
@@ -174,6 +174,26 @@ rebrand)
   apply_after rbt
   expect "$(q rbt "select name||':'||email from organizations where \"isInternal\"")" "Umbrielship:internal@mareos.local" "name already taken"
   echo "ok rebrand"
+  ;;
+onboarding)
+  # Landing door 1 of `.specs/features/onboarding/plan.md`: two nullable columns, no row written.
+  ONBOARDING_MIGRATION="20261202235606_add_user_onboarding"
+  new_db ob
+  for d in $(ls "$MIG_DIR" | grep -v migration_lock | sort); do
+    [ "$d" \< "$ONBOARDING_MIGRATION" ] && psql_db ob < "$MIG_DIR/$d/migration.sql" >/dev/null
+  done
+  q ob "insert into organizations (id,name,email) values ('oA','Org A','a@x.test');
+        insert into users (id,name,email,password,\"activeOrganizationId\") values
+          ('u1','Maria','maria@x.test','h','oA'),('u2','Joao','joao@x.test','h','oA');" >/dev/null
+  BEFORE="$(q ob "select string_agg(id||':'||name||':'||email||':'||coalesce(\"activeOrganizationId\",'-'), ',' order by id) from users")"
+  psql_db ob < "$MIG_DIR/$ONBOARDING_MIGRATION/migration.sql" >/dev/null
+  expect "$(q ob "select string_agg(id||':'||name||':'||email||':'||coalesce(\"activeOrganizationId\",'-'), ',' order by id) from users")" "$BEFORE" "existing users unchanged"
+  expect "$(q ob "select count(*) from users where \"onboardingOutcome\" is null and \"onboardingEndedAt\" is null")" 2 "existing users read as not recorded"
+  for c in onboardingOutcome onboardingEndedAt; do
+    expect "$(q ob "select is_nullable||':'||coalesce(column_default,'none') from information_schema.columns where table_name='users' and column_name='$c'")" "YES:none" "$c nullable with no default"
+  done
+  expect "$(q ob "select string_agg(enumlabel, ',' order by enumsortorder) from pg_enum e join pg_type t on t.oid = e.enumtypid where t.typname='onboarding_outcome'")" "completed,skipped" "onboarding_outcome values"
+  echo "ok onboarding"
   ;;
 *) fail "unknown mode $MODE" ;;
 esac

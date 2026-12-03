@@ -61,6 +61,7 @@ sequenceDiagram
 | stored data | nothing to migrate: both columns are nullable with no default, so every existing User reads as not recorded (AD-131) |
 | readers | `GET /me` gains `user.onboarding`; its one reader is the web layout (`MeResponse`), and a response without the field opens nothing, so a web deployed before the API changes nothing |
 | tests | `api/test/layout.spec.ts` [C32] fixes the route list: it gains `POST /me/onboarding` |
+| authorization | `POST /me/onboarding` is `@Can.Anyone()` (AD-127: every handler declares its check), so the counts of the nestjs-authorization tests grow by one: `layout.spec.ts` authorization C18 to 60 handlers, 20 open to any Role, with `AuthenticationController.onboarding` in its list; `authorization.http.spec.ts` gains the route in its handler table, C7 to 20 read handlers, C9 to 58 guarded, C18 to 60; the three proof lines of `.specs/features/nestjs-authorization/checks.md` follow the renamed tests |
 
 ```mermaid
 erDiagram

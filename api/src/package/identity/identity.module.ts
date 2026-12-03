@@ -14,6 +14,7 @@ import { AuthenticateUserUseCase } from './auth/authenticate-user.use-case.js';
 import { AuthenticationController } from './auth/authentication.controller.js';
 import { GetProfileUseCase } from './auth/get-profile.use-case.js';
 import { JwtAuth } from './auth/jwt-auth.provider.js';
+import { RecordOnboardingUseCase } from './auth/record-onboarding.use-case.js';
 import { ResolveSessionUseCase } from './auth/resolve-session.use-case.js';
 import { SwitchOrganizationUseCase } from './auth/switch-organization.use-case.js';
 import { IdentityPolicy } from './identity.policy.js';
@@ -78,6 +79,7 @@ import { PrismaUsersRepository } from './user/user.repository.js';
     JwtAuth,
     AuthenticateUserUseCase,
     GetProfileUseCase,
+    RecordOnboardingUseCase,
     ResolveSessionUseCase,
     SwitchOrganizationUseCase,
     IdentityPolicy,

@@ -1,5 +1,9 @@
 import { IUsersRepository } from '@/package/identity/user/contracts/user-repository.contract.js';
-import { Role, User } from '@/package/identity/user/user.entity.js';
+import {
+  OnboardingOutcome,
+  Role,
+  User,
+} from '@/package/identity/user/user.entity.js';
 import { AlreadyExistsDomainException } from '@/package/shared/lib/exception/already-exists-domain.exception.js';
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -76,5 +80,15 @@ export class InMemoryUsersRepository implements IUsersRepository {
   async update(user: User): Promise<void> {
     const index = this.items.findIndex((item) => item.id === user.id);
     if (index >= 0) this.items[index] = user;
+  }
+
+  async recordOnboarding(
+    userId: string,
+    outcome: OnboardingOutcome,
+    endedAt: Date,
+  ): Promise<void> {
+    const user = this.items.find((item) => item.id === userId);
+    if (user && user.onboarding === null)
+      user.onboarding = { outcome, endedAt };
   }
 }

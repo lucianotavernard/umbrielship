@@ -35,6 +35,14 @@ export const InvitationDeliveryStatus = {
 export type InvitationDeliveryStatus = (typeof InvitationDeliveryStatus)[keyof typeof InvitationDeliveryStatus]
 
 
+export const OnboardingOutcome = {
+  completed: 'completed',
+  skipped: 'skipped'
+} as const
+
+export type OnboardingOutcome = (typeof OnboardingOutcome)[keyof typeof OnboardingOutcome]
+
+
 export const VesselType = {
   CARGO: 'CARGO',
   TANKER: 'TANKER',

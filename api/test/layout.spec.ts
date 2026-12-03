@@ -260,6 +260,7 @@ describe('acme layout', () => {
         'POST /work-orders/:workOrderId/inspection-assignments/:assignmentId/inspections/:id/discard',
         'POST /sessions',
         'GET /me',
+        'POST /me/onboarding',
         'POST /organizations/switch',
         'GET /organizations',
         'POST /organizations',
@@ -613,7 +614,7 @@ describe('acme layout', () => {
     ).toEqual(['package/shared/module/auth/auth.module.ts']);
   });
 
-  it('authorization C18 declares a check on each of the 59 handlers, 19 open to any Role and 2 Public', async () => {
+  it('authorization C18 declares a check on each of the 60 handlers, 20 open to any Role and 2 Public', async () => {
     // The metadata readers above read what the decorators write.
     const probe = (name: 'write' | 'read') =>
       Object.getOwnPropertyDescriptor(CanProbe.prototype, name)
@@ -647,12 +648,13 @@ describe('acme layout', () => {
       if (kinds[2]) open.push(name);
     }
 
-    expect(handlers).toHaveLength(59);
+    expect(handlers).toHaveLength(60);
     expect(checked).toHaveLength(38);
     expect(anyone.sort((a, b) => a.localeCompare(b))).toEqual(
       [
         'AssignmentController.get',
         'AuthenticationController.getMe',
+        'AuthenticationController.onboarding',
         'AuthenticationController.switch',
         'CustomerController.get',
         'CustomerController.getById',

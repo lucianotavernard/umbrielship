@@ -4,7 +4,7 @@ import { NotFoundDomainException } from '@/package/shared/lib/exception/not-foun
 
 import { IOrganizationsRepository } from '../organization/contracts/organization-repository.contract.js';
 import { IUsersRepository } from '../user/contracts/user-repository.contract.js';
-import { Role } from '../user/user.entity.js';
+import { Onboarding, Role } from '../user/user.entity.js';
 
 type ProfileOrganization = {
   id: string;
@@ -25,6 +25,8 @@ type GetProfileUseCaseResponse = {
       isInternal: boolean;
     };
     organizations: ProfileOrganization[];
+    // Null while the onboarding opens by itself; the User's, whichever Organization is active.
+    onboarding: Onboarding | null;
   };
 };
 
@@ -72,6 +74,12 @@ export class GetProfileUseCase {
           isInternal: active.isInternal,
         },
         organizations,
+        onboarding: user.onboarding
+          ? {
+              outcome: user.onboarding.outcome,
+              endedAt: user.onboarding.endedAt,
+            }
+          : null,
       },
     };
   }

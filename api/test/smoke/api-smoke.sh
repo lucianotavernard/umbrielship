@@ -92,6 +92,36 @@ req POST /users "$T" "{\"name\":\"Ud\",\"email\":\"UC@x.test\",\"password\":\"pa
 req POST /users "$T" "{\"name\":\"Ud\",\"email\":\"ud@x.test\",\"password\":\"password-d1\",\"role\":\"operator\",\"organizationId\":\"$B\"}"; UD="$(echo "$BODY" | jq -r '.id')"
 TA="$(login ua@x.test password-a1)"; TB="$(login ub@x.test password-b1)"
 
+echo "onboarding"
+onboarding_of() { req GET /me "$1"; echo "$BODY" | jq -c '.user.onboarding'; }
+check "onboarding C1 /me of a user with nothing recorded" null "$(onboarding_of "$T")"
+req POST /me/onboarding "" '{"outcome":"completed"}'; check "onboarding C6 without a token" 401 "$STATUS"
+req POST /me/onboarding "$TB" '{"outcome":"completed"}'; check "onboarding C3 completed answers 204" 204 "$STATUS"
+FIRST="$(onboarding_of "$TB")"
+check "onboarding C3 /me reads the recorded outcome" completed "$(echo "$FIRST" | jq -r '.outcome')"
+sleep 1
+req POST /me/onboarding "$TB" '{"outcome":"skipped"}'; check "onboarding C4 a second outcome answers 204" 204 "$STATUS"
+check "onboarding C4 the first outcome and time stand" same "$([ "$(onboarding_of "$TB")" = "$FIRST" ] && echo same || echo "$FIRST -> $(onboarding_of "$TB")")"
+TC="$(login uc@x.test password-c1)"
+check "onboarding C8 a user of the same organization keeps null" null "$(onboarding_of "$TC")"
+check "onboarding C8 a user of another organization keeps null" null "$(onboarding_of "$TA")"
+# Two exits at once: both answer 204 and one outcome stays, which a later call does not change.
+RACE=()
+for o in completed skipped; do
+  curl -s -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:$API_PORT/me/onboarding" -H 'Content-Type: application/json' -H "Authorization: Bearer $TA" -d "{\"outcome\":\"$o\"}" > "/tmp/smoke-onboarding-$SUFFIX-$o.status" &
+  RACE+=("$!")
+done
+# Only the two requests: a bare `wait` would also wait for the API process.
+wait "${RACE[@]}"
+STATUSES="$(cat "/tmp/smoke-onboarding-$SUFFIX-completed.status"; echo; cat "/tmp/smoke-onboarding-$SUFFIX-skipped.status"; echo)"
+rm -f /tmp/smoke-onboarding-$SUFFIX-*.status
+check "onboarding C7 concurrent outcomes answer 204 and 204" "204 204" "$(echo "$STATUSES" | sort | xargs)"
+RACED="$(onboarding_of "$TA")"
+OTHER="$([ "$(echo "$RACED" | jq -r '.outcome')" = completed ] && echo skipped || echo completed)"
+req POST /me/onboarding "$TA" "{\"outcome\":\"$OTHER\"}"
+check "onboarding C7 concurrent outcomes keep one" kept "$([ "$RACED" != null ] && [ "$(onboarding_of "$TA")" = "$RACED" ] && echo kept || echo "$RACED -> $(onboarding_of "$TA")")"
+req POST /me/onboarding "$TC" '{"outcome":"skipped"}'
+
 echo "tenancy"
 CUST='{"name":"Cust","email":"cust@x.test","phone":"1","address":{"address":"r","state":"SP","city":"Santos"}}'
 req POST /customers "$TA" "$CUST"; check "customer in A" 201 "$STATUS"; CA="$(echo "$BODY" | jq -r '.customer.id // .id')"
@@ -252,6 +282,7 @@ req POST /invitations/accept "" '{"secret":"nope"}'; check "unknown secret" 404 
 TC="$(login uc@x.test password-c1)"
 req POST /organizations/switch "$TC" "{\"organizationId\":\"$A\"}"; check "switch to a member organization" 204 "$STATUS"
 req GET /me "$TC"; check "/me after switch" "Org A" "$(echo "$BODY" | jq -r '.user.organization.name')"
+check "onboarding C9 the outcome survives a switch" skipped "$(echo "$BODY" | jq -r '.user.onboarding.outcome')"
 req POST /organizations/switch "$TC" '{"organizationId":"00000000-0000-4000-8000-000000000000"}'; check "switch to a stranger organization" 404 "$STATUS"
 
 echo "redis down, then recovery at boot"

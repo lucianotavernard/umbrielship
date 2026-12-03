@@ -19,6 +19,7 @@ import type { UserPayload } from '@/package/shared/module/auth/user-payload.js';
 import { SwitchOrganizationUseCase } from './switch-organization.use-case.js';
 import { AuthenticateUserUseCase } from './authenticate-user.use-case.js';
 import { GetProfileUseCase } from './get-profile.use-case.js';
+import { RecordOnboardingUseCase } from './record-onboarding.use-case.js';
 import { WrongCredentialsException } from './wrong-credentials.exception.js';
 
 const authenticateUserBodySchema = z.object({
@@ -36,12 +37,19 @@ type SwitchOrganizationBodySchema = z.infer<
   typeof switchOrganizationBodySchema
 >;
 
+const recordOnboardingBodySchema = z.object({
+  outcome: z.enum(['completed', 'skipped']),
+});
+
+type RecordOnboardingBodySchema = z.infer<typeof recordOnboardingBodySchema>;
+
 @Controller()
 export class AuthenticationController {
   constructor(
     private authenticateUser: AuthenticateUserUseCase,
     private getProfile: GetProfileUseCase,
     private switchOrganization: SwitchOrganizationUseCase,
+    private recordOnboarding: RecordOnboardingUseCase,
   ) {}
 
   @Public()
@@ -79,6 +87,21 @@ export class AuthenticationController {
 
       throw error;
     }
+  }
+
+  // Every Role, on the session's User only; a User already recorded keeps the first outcome.
+  @Can.Anyone()
+  @Post('/me/onboarding')
+  @HttpCode(204)
+  async onboarding(
+    @CurrentUser() currentUser: UserPayload,
+    @Body(new ZodValidationPipe(recordOnboardingBodySchema))
+    body: RecordOnboardingBodySchema,
+  ) {
+    await this.recordOnboarding.handle({
+      userId: currentUser.sub,
+      outcome: body.outcome,
+    });
   }
 
   @Can.Anyone()

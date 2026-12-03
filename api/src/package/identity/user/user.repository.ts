@@ -4,7 +4,7 @@ import { AlreadyExistsDomainException } from '@/package/shared/lib/exception/alr
 import { PrismaService } from '@/package/shared/module/prisma/prisma.service.js';
 
 import { IUsersRepository } from './contracts/user-repository.contract.js';
-import { Role, User } from './user.entity.js';
+import { OnboardingOutcome, Role, User } from './user.entity.js';
 
 type UserRow = {
   id: string;
@@ -12,6 +12,8 @@ type UserRow = {
   email: string;
   password: string;
   activeOrganizationId: string | null;
+  onboardingOutcome: OnboardingOutcome | null;
+  onboardingEndedAt: Date | null;
   memberships: { organizationId: string; role: Role }[];
 };
 
@@ -140,6 +142,18 @@ export class PrismaUsersRepository implements IUsersRepository {
     });
   }
 
+  async recordOnboarding(
+    userId: string,
+    outcome: OnboardingOutcome,
+    endedAt: Date,
+  ): Promise<void> {
+    // One conditional write: of two exits arriving at once only the first finds the outcome null.
+    await this.prisma.user.updateMany({
+      where: { id: userId, onboardingOutcome: null },
+      data: { onboardingOutcome: outcome, onboardingEndedAt: endedAt },
+    });
+  }
+
   private toDomain(row: UserRow): User {
     return User.create(
       {
@@ -151,6 +165,10 @@ export class PrismaUsersRepository implements IUsersRepository {
           organizationId: membership.organizationId,
           role: membership.role,
         })),
+        onboarding:
+          row.onboardingOutcome && row.onboardingEndedAt
+            ? { outcome: row.onboardingOutcome, endedAt: row.onboardingEndedAt }
+            : null,
       },
       row.id,
     );

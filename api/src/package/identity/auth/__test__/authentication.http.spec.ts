@@ -5,7 +5,16 @@ import { AuthenticationModule, CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
 import { NotFoundDomainException } from '@/package/shared/lib/exception/not-found-domain.exception.js';
 import type { UserPayload } from '@/package/shared/module/auth/user-payload.js';
@@ -23,6 +32,7 @@ import { IUsersRepository } from '../../user/contracts/user-repository.contract.
 import { AuthenticateUserUseCase } from '../authenticate-user.use-case.js';
 import { AuthenticationController } from '../authentication.controller.js';
 import { GetProfileUseCase } from '../get-profile.use-case.js';
+import { RecordOnboardingUseCase } from '../record-onboarding.use-case.js';
 import { ResolveSessionUseCase } from '../resolve-session.use-case.js';
 import { SwitchOrganizationUseCase } from '../switch-organization.use-case.js';
 
@@ -91,6 +101,7 @@ const bootSignIn = async (env: Record<string, string> = {}) => {
       { provide: Encrypter, useClass: JwtEncrypter },
       AuthenticateUserUseCase,
       GetProfileUseCase,
+      RecordOnboardingUseCase,
       ResolveSessionUseCase,
       SwitchOrganizationUseCase,
     ],
@@ -362,5 +373,134 @@ describe('NODE_ENV=production', () => {
     await expect(refreshing.createNestApplication().init()).rejects.toThrow(
       /no store is registered for `refreshTokens`.*NODE_ENV is "production"/,
     );
+  });
+});
+
+const MARIA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const JOAO = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+const session = (sub: string): UserPayload => ({
+  sub,
+  name: sub,
+  organizationId: ORGANIZATION_A,
+  role: 'inspector',
+  internal: false,
+});
+
+// The onboarding routes on the real GetProfileUseCase and RecordOnboardingUseCase: Maria and
+// João are inspectors of Organization A, and neither has recorded an outcome.
+const users = new InMemoryUsersRepository();
+const organizations = new InMemoryOrganizationsRepository();
+let app: INestApplication;
+let sign: (sub: string) => string;
+
+const bootOnboarding = () => {
+  beforeAll(async () => {
+    ({ app, sign } = await bootHttp({
+      controllers: [AuthenticationController],
+      providers: [
+        { provide: AuthenticateUserUseCase, useValue: {} },
+        { provide: SwitchOrganizationUseCase, useValue: {} },
+        {
+          provide: GetProfileUseCase,
+          useValue: new GetProfileUseCase(users, organizations),
+        },
+        {
+          provide: RecordOnboardingUseCase,
+          useValue: new RecordOnboardingUseCase(users),
+        },
+      ],
+      users: { [MARIA]: session(MARIA), [JOAO]: session(JOAO) },
+    }));
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(() => {
+    organizations.items = [
+      makeOrganization({ name: 'Atlantic', email: 'a@x.test' }, ORGANIZATION_A),
+    ];
+    const member = {
+      activeOrganizationId: ORGANIZATION_A,
+      memberships: [
+        { organizationId: ORGANIZATION_A, role: 'inspector' as const },
+      ],
+    };
+    users.items = [
+      makeUser({ id: MARIA, email: 'maria@x.test', ...member }),
+      makeUser({ id: JOAO, email: 'joao@x.test', ...member }),
+    ];
+  });
+};
+
+const recorded = () =>
+  users.items.map((user) => user.onboarding?.outcome ?? null);
+
+describe('GET /me', () => {
+  bootOnboarding();
+
+  it('onboarding C2 answers endedAt in ISO 8601', async () => {
+    users.items[0].onboarding = {
+      outcome: 'skipped',
+      endedAt: new Date('2026-12-03T10:00:00Z'),
+    };
+
+    const response = await request(app.getHttpServer())
+      .get('/me')
+      .set('Authorization', `Bearer ${sign(MARIA)}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.user.onboarding).toEqual({
+      outcome: 'skipped',
+      endedAt: '2026-12-03T10:00:00.000Z',
+    });
+  });
+});
+
+describe('POST /me/onboarding', () => {
+  bootOnboarding();
+
+  it('onboarding C3 answers 204 with an empty body and records the outcome of the session user', async () => {
+    const before = Date.now();
+
+    const response = await request(app.getHttpServer())
+      .post('/me/onboarding')
+      .set('Authorization', `Bearer ${sign(MARIA)}`)
+      .send({ outcome: 'completed' });
+
+    expect(response.status).toBe(204);
+    expect(response.text).toBe('');
+    expect(recorded()).toEqual(['completed', null]);
+    const endedAt = users.items[0].onboarding!.endedAt.getTime();
+    expect(endedAt).toBeGreaterThanOrEqual(before);
+    expect(endedAt).toBeLessThanOrEqual(Date.now());
+  });
+
+  it('onboarding C5 answers 400 for every other body and records nothing', async () => {
+    for (const body of [{}, { outcome: 'seen' }, { outcome: 'COMPLETED' }]) {
+      const response = await request(app.getHttpServer())
+        .post('/me/onboarding')
+        .set('Authorization', `Bearer ${sign(MARIA)}`)
+        .send(body);
+
+      expect(response.status, JSON.stringify(body)).toBe(400);
+    }
+    expect(recorded()).toEqual([null, null]);
+  });
+
+  it('onboarding C6 answers 401 without a valid token and records nothing', async () => {
+    const withoutToken = await request(app.getHttpServer())
+      .post('/me/onboarding')
+      .send({ outcome: 'completed' });
+    const withInvalidToken = await request(app.getHttpServer())
+      .post('/me/onboarding')
+      .set('Authorization', 'Bearer not-a-token')
+      .send({ outcome: 'completed' });
+
+    expect(withoutToken.status).toBe(401);
+    expect(withInvalidToken.status).toBe(401);
+    expect(recorded()).toEqual([null, null]);
   });
 });
