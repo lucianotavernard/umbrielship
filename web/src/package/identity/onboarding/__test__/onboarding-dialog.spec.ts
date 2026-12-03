@@ -168,7 +168,7 @@ describe('OnboardingDialog', () => {
     expect(anyToast).not.toHaveBeenCalled();
   });
 
-  it('onboarding C17 moves with Próximo and Voltar and shows each step controls and counter', async () => {
+  it("onboarding C17 moves with Próximo and Voltar and shows each step's controls and counter", async () => {
     const view = await render();
     const controls = () => ({
       counter: view.counter(),
