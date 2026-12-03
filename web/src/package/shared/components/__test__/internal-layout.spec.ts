@@ -1,11 +1,13 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 
 import { InternalLayout } from '../internal-layout';
 import { PAGE_RELOAD } from '../lib/page-reload';
+import { SidebarProvider } from '../ui/sidebar';
 import { flushNotificationReads } from '../../testing/notification-reads';
 
 @Component({ template: 'page' })
@@ -158,5 +160,265 @@ describe('InternalLayout', () => {
     const next = await load(me(null));
     expect(next.dialog()).not.toBeNull();
     expect(next.counter()).toBe('Etapa 1 de 5');
+  });
+
+  describe('onboarding replay', () => {
+    const recorded = { outcome: 'completed', endedAt: '2026-12-03T10:00:00.000Z' };
+    const pescados = { id: 'org-a', name: 'Pescados Atlântico', isInternal: false };
+
+    /** Camila Rocha, active in `organization` with `role`; an inspector of Pescados Atlântico too. */
+    function meOf(role: string, organization: { id: string; name: string; isInternal: boolean }) {
+      const memberships = [{ ...pescados, role: 'inspector' }];
+      if (organization.id !== pescados.id) memberships.push({ ...organization, role });
+      return {
+        user: {
+          id: 'u1',
+          name: 'Camila Rocha',
+          email: 'camila@x.test',
+          role,
+          organization,
+          organizations: memberships,
+          onboarding: recorded,
+        },
+      };
+    }
+
+    type View = Awaited<ReturnType<typeof load>>;
+    const http = () => TestBed.inject(HttpTestingController);
+    const sidebarOf = (fixture: ComponentFixture<InternalLayout>) =>
+      fixture.debugElement.query(By.directive(SidebarProvider)).injector.get(SidebarProvider);
+    const byLabel = (element: HTMLElement, label: string) =>
+      element.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!;
+    const avatarButton = (view: View) => byLabel(view.element.querySelector('main > header')!, 'Abrir menu da conta');
+    const profileButton = (view: View) => byLabel(view.element.querySelector('[data-slot="profile"]')!, 'Abrir menu do usuário');
+    const menuOf = (view: View, from: 'avatar' | 'profile') =>
+      view.element.querySelector<HTMLElement>(from === 'avatar' ? 'main > header' : '[data-slot="profile"]')!;
+
+    async function refresh(view: View) {
+      await settle();
+      view.fixture.detectChanges();
+      await settle();
+      view.fixture.detectChanges();
+    }
+
+    async function openMenu(view: View, from: 'avatar' | 'profile') {
+      (from === 'avatar' ? avatarButton(view) : profileButton(view)).click();
+      await refresh(view);
+    }
+
+    async function replay(view: View, from: 'avatar' | 'profile') {
+      await openMenu(view, from);
+      [...menuOf(view, from).querySelectorAll<HTMLElement>('[role="menuitem"]')]
+        .find((item) => squash(item.textContent) === 'Ver apresentação')!
+        .click();
+      await refresh(view);
+    }
+
+    async function press(view: View, label: string) {
+      const dialog = view.dialog()!;
+      const button =
+        dialog.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`) ??
+        [...dialog.querySelectorAll<HTMLButtonElement>('button')].find((item) => squash(item.textContent) === label)!;
+      button.click();
+      await refresh(view);
+    }
+
+    async function escape(view: View) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await refresh(view);
+    }
+
+    async function toStep(view: View, step: number) {
+      while (Number(view.counter()?.split(' ')[1]) < step) await press(view, 'Próximo');
+    }
+
+    const isOpen = (view: View, from: 'avatar' | 'profile') =>
+      menuOf(view, from).querySelector('t-dropdown-menu-content')!.getAttribute('data-state') === 'open';
+
+    it('onboarding-replay C1 lists Ver apresentação after Notificações with the help icon in both user menus', async () => {
+      const view = await load(me(recorded));
+
+      for (const from of ['profile', 'avatar'] as const) {
+        await openMenu(view, from);
+        const items = menuOf(view, from).querySelector('user-menu-items-ui')!;
+        const entries = [...items.children].map((child) => {
+          if (child.getAttribute('data-slot') === 'user-menu-header') return 'header';
+          if (child.tagName === 'T-DROPDOWN-MENU-SEPARATOR') return 'rule';
+          return squash(child.textContent);
+        });
+        expect(entries, from).toEqual(['header', 'rule', 'Conta', 'Notificações', 'Ver apresentação', 'rule', 'Sair']);
+
+        const replayItem = [...items.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+          (item) => squash(item.textContent) === 'Ver apresentação',
+        )!;
+        expect(replayItem.querySelector('ng-icon')?.getAttribute('name'), from).toBe('lucideCircleHelp');
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        await refresh(view);
+      }
+    });
+
+    it('onboarding-replay C2 opens the onboarding on step 1 from either user menu and again on step 1', async () => {
+      const view = await load(me(recorded));
+      expect(view.dialog()).toBeNull();
+
+      await replay(view, 'avatar');
+      expect(isOpen(view, 'avatar')).toBe(false);
+      expect(view.dialog()).not.toBeNull();
+      expect(view.counter()).toBe('Etapa 1 de 5');
+
+      await toStep(view, 3);
+      expect(view.counter()).toBe('Etapa 3 de 5');
+      await press(view, 'Fechar apresentação');
+      expect(view.dialog()).toBeNull();
+
+      await replay(view, 'profile');
+      expect(isOpen(view, 'profile')).toBe(false);
+      expect(view.dialog()).not.toBeNull();
+      expect(view.counter()).toBe('Etapa 1 de 5');
+
+      await press(view, 'Fechar apresentação');
+      http().expectNone('/api/me/onboarding');
+    });
+
+    it('onboarding-replay C3 closes the phone panel when picked from the sidebar', async () => {
+      const view = await load(me(recorded));
+      const sidebar = sidebarOf(view.fixture);
+      sidebar.isMobile.set(true);
+      await refresh(view);
+
+      byLabel(view.element, 'Abrir menu').click();
+      await refresh(view);
+      expect(sidebar.openMobile()).toBe(true);
+
+      await replay(view, 'profile');
+      expect(sidebar.openMobile()).toBe(false);
+      expect(view.dialog()).not.toBeNull();
+      expect(view.counter()).toBe('Etapa 1 de 5');
+
+      await press(view, 'Fechar apresentação');
+      http().expectNone('/api/me/onboarding');
+    });
+
+    it('onboarding-replay C4 sends nothing from Concluir, Pular, the close button or Esc', async () => {
+      const view = await load(me(recorded));
+      const exits: [string, number, (view: View) => Promise<void>][] = [
+        ['Concluir', 5, (current) => press(current, 'Concluir')],
+        ['Pular', 1, (current) => press(current, 'Pular')],
+        ['Fechar apresentação', 3, (current) => press(current, 'Fechar apresentação')],
+        ['Esc', 2, escape],
+      ];
+
+      for (const [exit, step, leave] of exits) {
+        await replay(view, 'avatar');
+        await toStep(view, step);
+        expect(view.counter(), exit).toBe(`Etapa ${step} de 5`);
+
+        await leave(view);
+        expect(view.dialog(), exit).toBeNull();
+        http().expectNone('/api/me/onboarding');
+      }
+    });
+
+    it('onboarding-replay C5 sends nothing and opens no second dialog after a failed first save', async () => {
+      const view = await load(me(null));
+      expect(view.counter()).toBe('Etapa 1 de 5');
+      await press(view, 'Pular');
+      http().expectOne('/api/me/onboarding').flush('boom', { status: 500, statusText: 'Internal Server Error' });
+      await refresh(view);
+      expect(view.dialog()).toBeNull();
+
+      for (const [exit, leave] of [
+        ['Concluir', async (current: View) => (await toStep(current, 5), press(current, 'Concluir'))],
+        ['Fechar apresentação', (current: View) => press(current, 'Fechar apresentação')],
+      ] as const) {
+        await replay(view, 'avatar');
+        expect(view.counter(), exit).toBe('Etapa 1 de 5');
+
+        await leave(view);
+        http().expectNone('/api/me/onboarding');
+        await refresh(view);
+        expect(view.dialog(), exit).toBeNull();
+      }
+    });
+
+    it('onboarding-replay C6 shows the steps of the active role and organization', async () => {
+      const inspector = await load(meOf('inspector', pescados));
+      await replay(inspector, 'avatar');
+      expect(inspector.counter()).toBe('Etapa 1 de 5');
+      expect(squash(inspector.element.querySelector('[data-slot="onboarding-title"]')?.textContent)).toBe(
+        'Boas-vindas ao maréOS, Camila',
+      );
+      inspector.fixture.destroy();
+      flushNotificationReads(http());
+
+      const administrator = await load(meOf('administrator', { id: 'org-u', name: 'maréOS', isInternal: true }));
+      await replay(administrator, 'avatar');
+      expect(administrator.counter()).toBe('Etapa 1 de 6');
+      await toStep(administrator, 6);
+      expect(administrator.counter()).toBe('Etapa 6 de 6');
+      expect(squash(administrator.element.querySelector('[data-slot="onboarding-title"]')?.textContent)).toBe(
+        'Organizações',
+      );
+      administrator.fixture.destroy();
+      flushNotificationReads(http());
+
+      const operator = await load(meOf('operator', { id: 'org-b', name: 'Estaleiro Sul', isInternal: false }));
+      await replay(operator, 'avatar');
+      expect(operator.counter()).toBe('Etapa 1 de 5');
+      await toStep(operator, 2);
+      expect(squash(operator.dialog()!.textContent)).toContain(
+        'Crie ordens com os serviços a realizar e acompanhe cada uma na Agenda.',
+      );
+      expect(squash(operator.dialog()!.textContent)).not.toContain('defina o responsável de cada serviço');
+      http().expectNone('/api/me/onboarding');
+    });
+
+    it('onboarding-replay C7 gives the focus back to the menu button and to Abrir menu on a phone', async () => {
+      const view = await load(me(recorded));
+
+      await replay(view, 'avatar');
+      await press(view, 'Fechar apresentação');
+      expect(view.dialog()).toBeNull();
+      expect(document.activeElement).toBe(avatarButton(view));
+
+      await replay(view, 'profile');
+      await escape(view);
+      expect(view.dialog()).toBeNull();
+      expect(document.activeElement).toBe(profileButton(view));
+
+      const sidebar = sidebarOf(view.fixture);
+      sidebar.isMobile.set(true);
+      await refresh(view);
+      byLabel(view.element, 'Abrir menu').click();
+      await refresh(view);
+      await replay(view, 'profile');
+      await press(view, 'Pular');
+      expect(view.dialog()).toBeNull();
+      expect(document.activeElement).toBe(byLabel(view.element, 'Abrir menu'));
+      http().expectNone('/api/me/onboarding');
+    });
+
+    it('onboarding-replay C8 the first-access dialog still sends completed and skipped', async () => {
+      const first = await load(me(null));
+      await toStep(first, 5);
+      await press(first, 'Concluir');
+      const completed = http().expectOne('/api/me/onboarding');
+      expect(completed.request.method).toBe('POST');
+      expect(completed.request.body).toEqual({ outcome: 'completed' });
+      completed.flush(null, { status: 204, statusText: 'No Content' });
+      await refresh(first);
+      expect(first.dialog()).toBeNull();
+      first.fixture.destroy();
+      flushNotificationReads(http());
+
+      const second = await load(me(null));
+      await press(second, 'Fechar apresentação');
+      const skipped = http().expectOne('/api/me/onboarding');
+      expect(skipped.request.method).toBe('POST');
+      expect(skipped.request.body).toEqual({ outcome: 'skipped' });
+      skipped.flush(null, { status: 204, statusText: 'No Content' });
+      await refresh(second);
+      expect(second.dialog()).toBeNull();
+    });
   });
 });

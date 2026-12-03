@@ -1,5 +1,17 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, DestroyRef, effect, HostListener, inject, signal, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  HostListener,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 
@@ -252,6 +264,7 @@ const LABELS: Record<string, string> = {
               </span>
               <t-dropdown-menu>
                 <button
+                  #profileMenuTrigger
                   tDropdownMenuTrigger
                   type="button"
                   aria-label="Abrir menu do usuário"
@@ -270,6 +283,7 @@ const LABELS: Record<string, string> = {
                     [name]="user.name"
                     [email]="user.email"
                     (picked)="closeMobile()"
+                    (onboardingRequested)="replayOnboarding('profile')"
                     (signedOut)="handleLogout()"
                   />
                 </t-dropdown-menu-content>
@@ -287,6 +301,7 @@ const LABELS: Record<string, string> = {
         >
           <div class="flex min-w-0 items-center gap-2">
             <button
+              #sidebarTrigger
               tSidebarTrigger
               type="button"
               class="-ml-1.5 size-[30px] shrink-0 rounded-[7px] text-muted-foreground hover:bg-accent hover:text-primary"
@@ -324,6 +339,7 @@ const LABELS: Record<string, string> = {
               <!-- The avatar opens the same menu as the sidebar's profile (AD-118). -->
               <t-dropdown-menu>
                 <button
+                  #avatarMenuTrigger
                   tDropdownMenuTrigger
                   type="button"
                   aria-label="Abrir menu da conta"
@@ -334,7 +350,12 @@ const LABELS: Record<string, string> = {
                   {{ initialsOf(user.name) }}
                 </button>
                 <t-dropdown-menu-content align="end" [sideOffset]="10" class="w-56 p-[5px]">
-                  <user-menu-items-ui [name]="user.name" [email]="user.email" (signedOut)="handleLogout()" />
+                  <user-menu-items-ui
+                    [name]="user.name"
+                    [email]="user.email"
+                    (onboardingRequested)="replayOnboarding('avatar')"
+                    (signedOut)="handleLogout()"
+                  />
                 </t-dropdown-menu-content>
               </t-dropdown-menu>
             }
@@ -355,7 +376,11 @@ const LABELS: Record<string, string> = {
 
     @if (isOnboardingOpen()) {
       @if (user(); as user) {
-        <onboarding-dialog-ui [user]="user" (closed)="isOnboardingOpen.set(false)" />
+        <onboarding-dialog-ui
+          [user]="user"
+          [recordsOutcome]="!onboardingReplay()"
+          (closed)="onOnboardingClosed()"
+        />
       }
     }
   `,
@@ -364,7 +389,12 @@ export class InternalLayout {
   private readonly router = inject(Router);
   private readonly authenticationService = inject(AuthenticationService);
   private readonly reloadPage = inject(PAGE_RELOAD);
+  private readonly injector = inject(Injector);
   private readonly sidebar = viewChild(SidebarProvider);
+  // `read: ElementRef`: a ref on a component's host would give the component, not the button.
+  private readonly sidebarTrigger = viewChild('sidebarTrigger', { read: ElementRef<HTMLElement> });
+  private readonly profileMenuTrigger = viewChild('profileMenuTrigger', { read: ElementRef<HTMLElement> });
+  private readonly avatarMenuTrigger = viewChild('avatarMenuTrigger', { read: ElementRef<HTMLElement> });
 
   private readonly userResource = httpResource<MeResponse>(() => '/api/me');
 
@@ -379,6 +409,11 @@ export class InternalLayout {
   /** The onboarding (AD-129): opened once per load, while `GET /me` says nothing is recorded. */
   isOnboardingOpen = signal(false);
   private onboardingOpened = false;
+  /**
+   * Set while the onboarding is a replay from "Ver apresentação" (AD-133), with the button that takes
+   * the focus back when it closes. A replay records nothing; the first access leaves it null.
+   */
+  protected readonly onboardingReplay = signal<{ returnFocus: HTMLElement | null } | null>(null);
   private readonly url = signal(this.router.url);
 
   user = computed(() => resourceValue(this.userResource)?.user ?? null);
@@ -465,6 +500,32 @@ export class InternalLayout {
   /** Picking a menu item on a phone closes the panel, the page already open included. */
   closeMobile() {
     this.sidebar()?.openMobile.set(false);
+  }
+
+  /**
+   * "Ver apresentação" (AD-133): the onboarding opens on step 1 and records nothing. The focus goes
+   * back to the button that opened the user menu; on a phone the sidebar's one sits in the panel this
+   * closes, so the top bar's "Abrir menu" takes it.
+   */
+  replayOnboarding(from: 'profile' | 'avatar') {
+    const isMobile = this.sidebar()?.isMobile() ?? false;
+    const trigger =
+      from === 'avatar'
+        ? this.avatarMenuTrigger()
+        : isMobile
+          ? this.sidebarTrigger()
+          : this.profileMenuTrigger();
+    if (from === 'profile') this.closeMobile();
+    this.onboardingReplay.set({ returnFocus: trigger?.nativeElement ?? null });
+    this.isOnboardingOpen.set(true);
+  }
+
+  /** The dialog is gone after this render: only then can the focus leave it without being pulled back. */
+  onOnboardingClosed() {
+    const returnFocus = this.onboardingReplay()?.returnFocus;
+    this.isOnboardingOpen.set(false);
+    this.onboardingReplay.set(null);
+    if (returnFocus) afterNextRender(() => returnFocus.focus(), { injector: this.injector });
   }
 
   /** The new Organization opens, so the list or the page behind the drawer shows it. */

@@ -342,4 +342,11 @@ describe('docs', () => {
     expect(entry).toContain('`skipped`');
     expect(entry).toContain('User');
   });
+
+  it('onboarding-replay C10 CONTEXT.md says Ver apresentação reopens the onboarding and records nothing', () => {
+    const entry = glossaryEntry(read('CONTEXT.md'), 'Onboarding');
+    expect(entry).toContain('"Ver apresentação"');
+    expect(entry).toContain('user menu');
+    expect(entry).toMatch(/"Ver apresentação"[^.]*records nothing/);
+  });
 });

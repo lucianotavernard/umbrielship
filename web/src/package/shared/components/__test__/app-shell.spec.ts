@@ -349,7 +349,8 @@ describe('Shell', () => {
     expect(header.querySelector('[data-slot="user-menu-email"]')?.textContent?.trim()).toBe('ana@atlantic.test');
 
     const items = [...element.querySelectorAll<HTMLElement>('[data-slot="profile"] [role="menuitem"]')];
-    expect(items.map((item) => item.textContent?.trim())).toEqual(['Conta', 'Notificações', 'Sair']);
+    // "Ver apresentação" joins them (AD-133).
+    expect(items.map((item) => item.textContent?.trim())).toEqual(['Conta', 'Notificações', 'Ver apresentação', 'Sair']);
     expect(items[0].getAttribute('href')).toBe('/account');
     expect(items[1].getAttribute('href')).toBe('/notifications');
 
@@ -442,11 +443,12 @@ describe('Shell', () => {
     expect(header.querySelector('[data-slot="user-menu-name"]')?.textContent?.trim()).toBe('Ana Souza');
     expect(header.querySelector('[data-slot="user-menu-email"]')?.textContent?.trim()).toBe('ana@atlantic.test');
     const items = [...header.querySelectorAll<HTMLElement>('[role="menuitem"]')];
-    expect(items.map((item) => item.textContent?.trim())).toEqual(['Conta', 'Notificações', 'Sair']);
+    // "Ver apresentação" joins them (AD-133).
+    expect(items.map((item) => item.textContent?.trim())).toEqual(['Conta', 'Notificações', 'Ver apresentação', 'Sair']);
     expect(items[0].getAttribute('href')).toBe('/account');
     expect(items[1].getAttribute('href')).toBe('/notifications');
 
-    items[2].click();
+    items[3].click();
     await settle();
     expect(router.url).toBe('/auth');
   });

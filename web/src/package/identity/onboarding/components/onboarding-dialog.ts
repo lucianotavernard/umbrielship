@@ -37,7 +37,8 @@ import { OnboardingUser, onboardingSteps } from '../onboarding-steps';
  * The onboarding (AD-129 to AD-132): a modal of steps over the current page. "Concluir" on the last
  * step records `completed`; "Pular", the close button and Esc record `skipped`. A click outside does
  * nothing, so an accidental click records nothing. A failed save shows nothing: the next load of the
- * app opens it again.
+ * app opens it again. Opened from "Ver apresentação" (`recordsOutcome` false), no exit sends
+ * anything (AD-133).
  */
 @Component({
   selector: 'onboarding-dialog-ui',
@@ -147,6 +148,8 @@ export class OnboardingDialog {
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
 
   readonly user = input.required<OnboardingUser>();
+  /** False for a replay from the user menu: the exit closes the dialog and sends nothing. */
+  readonly recordsOutcome = input(true);
   /** The User left through the dialog; the host removes it. */
   readonly closed = output<void>();
 
@@ -189,11 +192,11 @@ export class OnboardingDialog {
     afterNextRender(() => this.keepFocusInside(), { injector: this.injector });
   }
 
-  /** The first exit closes the dialog and records the outcome; a failed save stays silent. */
+  /** The first exit closes the dialog and records the outcome, unless it is a replay; a failed save stays silent. */
   protected exit(outcome: OnboardingOutcome) {
     if (this.ended) return;
     this.ended = true;
-    this.onboardingService.record(outcome).subscribe({ error: () => undefined });
+    if (this.recordsOutcome()) this.onboardingService.record(outcome).subscribe({ error: () => undefined });
     this.closed.emit();
   }
 

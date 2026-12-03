@@ -2,20 +2,20 @@ import { Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBell, lucideCircleUser, lucideLogOut } from '@ng-icons/lucide';
+import { lucideBell, lucideCircleHelp, lucideCircleUser, lucideLogOut } from '@ng-icons/lucide';
 
 import { initials } from './lib/initials';
 import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from './ui/dropdown-menu';
 
 /**
  * The user menu's items (AD-114), shared by the sidebar's profile and the top bar's avatar (AD-118):
- * who is signed in, "Conta", "Notificações" and "Sair". It sits inside a `t-dropdown-menu-content`,
- * whose menu its items close.
+ * who is signed in, "Conta", "Notificações", "Ver apresentação" (AD-133) and "Sair". It sits inside a
+ * `t-dropdown-menu-content`, whose menu its items close.
  */
 @Component({
   selector: 'user-menu-items-ui',
   imports: [RouterLink, NgIcon, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator],
-  viewProviders: [provideIcons({ lucideBell, lucideCircleUser, lucideLogOut })],
+  viewProviders: [provideIcons({ lucideBell, lucideCircleHelp, lucideCircleUser, lucideLogOut })],
   host: { class: 'contents' },
   template: `
     <!-- text-left: a menu aligned to the end aligns its text to the end too. -->
@@ -40,6 +40,10 @@ import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from './ui
       <ng-icon name="lucideBell" />
       Notificações
     </a>
+    <button tDropdownMenuItem type="button" (click)="onboardingRequested.emit()">
+      <ng-icon name="lucideCircleHelp" />
+      Ver apresentação
+    </button>
     <t-dropdown-menu-separator />
     <button tDropdownMenuItem type="button" (click)="signedOut.emit()">
       <ng-icon name="lucideLogOut" />
@@ -53,6 +57,8 @@ export class UserMenuItems {
 
   /** "Conta" or "Notificações" was picked: a phone closes its panel. */
   readonly picked = output<void>();
+  /** "Ver apresentação" was picked: the layout opens the onboarding, which records nothing (AD-133). */
+  readonly onboardingRequested = output<void>();
   readonly signedOut = output<void>();
 
   protected readonly initialsOf = initials;

@@ -13,7 +13,7 @@ A person who signs in to the app, identified by a unique email (compared without
 *Avoid*: Customer (for the person who signs in), account
 
 **Onboarding**:
-The step dialog, "Apresentação do maréOS", that presents the areas of the app and what the User's Role does in each. It opens by itself while the User's onboarding is not recorded, on any device and in any of its Organizations; the User's first exit through it is recorded once, `completed` from "Concluir" on the last step or `skipped` from "Pular", the close button or Esc, and never changes after that.
+The step dialog, "Apresentação do maréOS", that presents the areas of the app and what the User's Role does in each. It opens by itself while the User's onboarding is not recorded, on any device and in any of its Organizations; the User's first exit through it is recorded once, `completed` from "Concluir" on the last step or `skipped` from "Pular", the close button or Esc, and never changes after that. "Ver apresentação" in the user menu opens it again at any time, with the steps of the active Role, and records nothing.
 *Avoid*: tour, tutorial, welcome (unqualified)
 
 **Membership**:
