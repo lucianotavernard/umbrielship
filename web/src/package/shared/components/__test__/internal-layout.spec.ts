@@ -206,12 +206,16 @@ describe('InternalLayout', () => {
       await refresh(view);
     }
 
-    async function replay(view: View, from: 'avatar' | 'profile') {
-      await openMenu(view, from);
+    async function pickReplay(view: View, from: 'avatar' | 'profile') {
       [...menuOf(view, from).querySelectorAll<HTMLElement>('[role="menuitem"]')]
         .find((item) => squash(item.textContent) === 'Ver apresentação')!
         .click();
       await refresh(view);
+    }
+
+    async function replay(view: View, from: 'avatar' | 'profile') {
+      await openMenu(view, from);
+      await pickReplay(view, from);
     }
 
     async function press(view: View, label: string) {
@@ -232,8 +236,13 @@ describe('InternalLayout', () => {
       while (Number(view.counter()?.split(' ')[1]) < step) await press(view, 'Próximo');
     }
 
+    // The user menu's own content: the top bar also holds the bell's menu.
     const isOpen = (view: View, from: 'avatar' | 'profile') =>
-      menuOf(view, from).querySelector('t-dropdown-menu-content')!.getAttribute('data-state') === 'open';
+      menuOf(view, from)
+        .querySelector('user-menu-items-ui')!
+        .closest('t-dropdown-menu-content')!
+        .getAttribute('data-state') === 'open';
+    const stepText = (view: View) => squash(view.dialog()?.textContent) ?? '';
 
     it('onboarding-replay C1 lists Ver apresentação after Notificações with the help icon in both user menus', async () => {
       const view = await load(me(recorded));
@@ -252,6 +261,8 @@ describe('InternalLayout', () => {
           (item) => squash(item.textContent) === 'Ver apresentação',
         )!;
         expect(replayItem.querySelector('ng-icon')?.getAttribute('name'), from).toBe('lucideCircleHelp');
+        // Drawn, not only named: an icon missing from provideIcons renders no svg.
+        expect(replayItem.querySelector('ng-icon svg'), from).not.toBeNull();
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
         await refresh(view);
       }
@@ -261,7 +272,9 @@ describe('InternalLayout', () => {
       const view = await load(me(recorded));
       expect(view.dialog()).toBeNull();
 
-      await replay(view, 'avatar');
+      await openMenu(view, 'avatar');
+      expect(isOpen(view, 'avatar')).toBe(true);
+      await pickReplay(view, 'avatar');
       expect(isOpen(view, 'avatar')).toBe(false);
       expect(view.dialog()).not.toBeNull();
       expect(view.counter()).toBe('Etapa 1 de 5');
@@ -271,7 +284,9 @@ describe('InternalLayout', () => {
       await press(view, 'Fechar apresentação');
       expect(view.dialog()).toBeNull();
 
-      await replay(view, 'profile');
+      await openMenu(view, 'profile');
+      expect(isOpen(view, 'profile')).toBe(true);
+      await pickReplay(view, 'profile');
       expect(isOpen(view, 'profile')).toBe(false);
       expect(view.dialog()).not.toBeNull();
       expect(view.counter()).toBe('Etapa 1 de 5');
@@ -327,12 +342,16 @@ describe('InternalLayout', () => {
       await refresh(view);
       expect(view.dialog()).toBeNull();
 
-      for (const [exit, leave] of [
-        ['Concluir', async (current: View) => (await toStep(current, 5), press(current, 'Concluir'))],
-        ['Fechar apresentação', (current: View) => press(current, 'Fechar apresentação')],
-      ] as const) {
+      const exits: [string, number, (view: View) => Promise<void>][] = [
+        ['Concluir', 5, (current) => press(current, 'Concluir')],
+        ['Pular', 1, (current) => press(current, 'Pular')],
+        ['Fechar apresentação', 3, (current) => press(current, 'Fechar apresentação')],
+        ['Esc', 2, escape],
+      ];
+      for (const [exit, step, leave] of exits) {
         await replay(view, 'avatar');
         expect(view.counter(), exit).toBe('Etapa 1 de 5');
+        await toStep(view, step);
 
         await leave(view);
         http().expectNone('/api/me/onboarding');
@@ -348,12 +367,14 @@ describe('InternalLayout', () => {
       expect(squash(inspector.element.querySelector('[data-slot="onboarding-title"]')?.textContent)).toBe(
         'Boas-vindas ao maréOS, Camila',
       );
+      expect(stepText(inspector)).toContain('Você está em Pescados Atlântico como Inspetor.');
       inspector.fixture.destroy();
       flushNotificationReads(http());
 
       const administrator = await load(meOf('administrator', { id: 'org-u', name: 'maréOS', isInternal: true }));
       await replay(administrator, 'avatar');
       expect(administrator.counter()).toBe('Etapa 1 de 6');
+      expect(stepText(administrator)).toContain('Você está em maréOS como Administrador.');
       await toStep(administrator, 6);
       expect(administrator.counter()).toBe('Etapa 6 de 6');
       expect(squash(administrator.element.querySelector('[data-slot="onboarding-title"]')?.textContent)).toBe(
@@ -365,6 +386,7 @@ describe('InternalLayout', () => {
       const operator = await load(meOf('operator', { id: 'org-b', name: 'Estaleiro Sul', isInternal: false }));
       await replay(operator, 'avatar');
       expect(operator.counter()).toBe('Etapa 1 de 5');
+      expect(stepText(operator)).toContain('Você está em Estaleiro Sul como Operador.');
       await toStep(operator, 2);
       expect(squash(operator.dialog()!.textContent)).toContain(
         'Crie ordens com os serviços a realizar e acompanhe cada uma na Agenda.',

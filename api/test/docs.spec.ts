@@ -348,5 +348,7 @@ describe('docs', () => {
     expect(entry).toContain('"Ver apresentação"');
     expect(entry).toContain('user menu');
     expect(entry).toMatch(/"Ver apresentação"[^.]*records nothing/);
+    // "at any time", not once: a sentence that keeps "records nothing" but limits the reopening fails.
+    expect(entry).toMatch(/"Ver apresentação" in the user menu opens it[^.]*at any time[^.]*records nothing/);
   });
 });
